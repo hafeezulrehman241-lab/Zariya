@@ -1,0 +1,8 @@
+{
+  "name": "Zariya — P2P Lending (PKR) & Streamlit Studio",
+  "description": "Peer-to-peer lending platform in PKR capped at PKR 500,000 with KIBOR + minimal risk premium pricing, 5-factor credit risk scoring, fractional co-lending, and exportable Python Streamlit (NumPy & Matplotlib) code.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
