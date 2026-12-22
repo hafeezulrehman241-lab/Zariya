@@ -1,30 +1,80 @@
-export type UserRole = 'borrower' | 'lender';
+export type UserRole = 'borrower' | 'lender' | 'admin';
 
-export type EmploymentType =
-  | 'salaried_verified'
-  | 'business_registered'
-  | 'freelancer_remittance'
-  | 'self_employed_informal';
+export type BorrowerTrack = 'salaried' | 'student' | 'sme' | 'startup';
 
-export type RiskTier = 'A' | 'B' | 'C' | 'D';
+export type RiskGrade = 'A' | 'B' | 'C' | 'D';
+
+export type LenderRiskTier = 'conservative' | 'balanced' | 'growth';
 
 export type KiborTenor = '3M' | '6M' | '12M';
 
 export interface KiborConfig {
   tenor: KiborTenor;
-  ratePct: number;
-  servicingFeePct: number;
-  originationFeePct: number;
+  ratePct: number; // SBP Dec 11, 2026 6M KIBOR = 12.59%
+  fixingDate: string;
+  servicingFeePct: number; // 2.0% p.a. reducing balance lender servicing fee
+  blendedOriginationFeePct: number; // 2.5% blended default
 }
 
-export interface BorrowerRiskProfile {
-  monthlyIncomePKR: number;
+export interface TrackSpec {
+  id: BorrowerTrack;
+  label: string;
+  shortLabel: string;
+  urduLabel: string;
+  audience: string;
+  need: string;
+  minAmountPKR: number;
+  maxAmountPKR: number;
+  defaultAmountPKR: number;
+  defaultTenureMonths: number;
+  defaultIncomePKR: number;
+  disbursementMode: 'Direct Raast Account' | 'Direct-to-Vendor / University Escrow' | 'Milestone Supplier Escrow';
+  cgiEligible: boolean;
+  defaultDocs: string[];
+}
+
+export interface GradePolicy {
+  grade: RiskGrade;
+  label: string;
+  segmentSummary: string;
+  minScore: number;
+  spreadPct: number; // Over 6M KIBOR 12.59% -> 18%, 22%, 26%
+  originationFeePct: number; // 2.0%, 2.5%, 3.5%
+  reserveContributionPct: number; // Shield-Lock Layer 1: 1.0%, 2.0%, 3.5%
+  defaultProbPct: number;
+  maxDstiPct: number;
+}
+
+export interface LenderTierPolicy {
+  id: LenderRiskTier;
+  label: string;
+  urduLabel: string;
+  description: string;
+  allowedGrades: Exclude<RiskGrade, 'D'>[];
+  maxSingleLoanExposurePct: number; // 5% to 10%
+  gradeCCapPct: number;
+}
+
+export interface BorrowerApplicationInput {
+  track: BorrowerTrack;
+  monthlyIncomePKR: number; // For student: verified guardian income
   existingMonthlyDebtPKR: number;
-  employmentType: EmploymentType;
-  cleanHistoryMonths: number; // 0 to 36 months of clean utility/wallet/repayment track record
-  peerCircleVouches: number; // 0 to 3 verified community co-guarantors
+  tenureMonths: number; // 3 to 24
   requestedAmountPKR: number;
-  tenureMonths: number; // 3 to 24 months
+  // Track-specific fields
+  employerOrOrgName: string;
+  jobOrBusinessMonths: number;
+  coSignerName?: string;
+  coSignerCnic?: string;
+  vendorOrUniversityName?: string;
+  b2bContractValuePKR?: number;
+  // Verification & bureau signals
+  kycVerified: boolean;
+  ecibOverdueDays: number;
+  ecibActiveLoans: number;
+  ecibScore: number; // 550-850 simulated CIR score
+  docUploaded: boolean;
+  onTimeStreakDiscountPct?: number; // Earned from on-time repayment streaks
 }
 
 export interface FactorScore {
@@ -37,26 +87,36 @@ export interface FactorScore {
 }
 
 export interface RiskAssessment {
-  totalScore: number; // 0..100 rounded to 1 decimal
-  tier: RiskTier;
-  tierLabel: string;
+  totalScore: number;
+  grade: RiskGrade;
+  gradeLabel: string;
   eligible: boolean;
+  track: BorrowerTrack;
   maxApprovedLimitPKR: number;
   requestedAmountPKR: number;
   effectiveLoanPKR: number;
   kiborRatePct: number;
-  baseRiskPremiumPct: number;
-  peerCircleDiscountPct: number;
-  netRiskPremiumPct: number;
-  finalAprPct: number;
+  spreadPct: number;
+  streakDiscountPct: number;
+  grossAprPct: number;
+  netLenderYieldPct: number;
+  originationFeePct: number;
+  originationFeePKR: number;
+  smeVerificationFeePKR: number;
+  netDisbursedPKR: number;
   monthlyInstallmentPKR: number;
   totalRepayablePKR: number;
-  totalMarkupPKR: number;
-  originationFeePKR: number;
-  currentDtiPct: number;
-  projectedDtiPct: number;
+  totalGrossInterestPKR: number;
+  lenderServicingFeePKR: number;
+  netInterestToLendersPKR: number;
+  shieldLockReservePKR: number;
+  cgiGuaranteePct: number;
+  currentDstiPct: number;
+  projectedDstiPct: number;
+  maxAllowedDstiPct: number;
   factors: FactorScore[];
   rejectionReasons: string[];
+  disbursementMode: string;
 }
 
 export interface AmortizationRow {
@@ -65,6 +125,8 @@ export interface AmortizationRow {
   installmentPKR: number;
   principalPKR: number;
   markupPKR: number;
+  servicingFeePKR: number;
+  netLenderPayoutPKR: number;
   closingBalancePKR: number;
   cumulativePrincipalPKR: number;
   cumulativeMarkupPKR: number;
@@ -74,18 +136,26 @@ export interface LoanListing {
   id: string;
   borrowerName: string;
   borrowerCity: string;
+  track: BorrowerTrack;
   purpose: string;
-  category: 'Solar & Energy' | 'Small Business' | 'Education & Skills' | 'Healthcare' | 'Agri & Equipment';
   amountPKR: number;
   fundedPKR: number;
   tenureMonths: number;
-  tier: Exclude<RiskTier, 'D'>;
+  grade: Exclude<RiskGrade, 'D'>;
   trustScore: number;
   kiborRatePct: number;
-  riskPremiumPct: number;
-  aprPct: number;
-  peerCircleVouches: number;
+  spreadPct: number;
+  grossAprPct: number;
+  netLenderYieldPct: number;
+  originationFeePct: number;
   lendersCount: number;
+  fundingWindowDaysLeft: number; // 7-day funding window
+  shieldLockLayers: {
+    reservePct: number;
+    directEscrowTarget?: string;
+    cgiGuaranteePct: number;
+  };
+  healthStatus: 'Current' | 'Grace Period' | 'Reserve Covered';
   createdAt: string;
   isUserCreated?: boolean;
 }
@@ -94,14 +164,49 @@ export interface LenderInvestment {
   id: string;
   loanId: string;
   borrowerName: string;
+  track: BorrowerTrack;
   purpose: string;
-  tier: Exclude<RiskTier, 'D'>;
+  grade: Exclude<RiskGrade, 'D'>;
   slicePKR: number;
-  aprPct: number;
+  grossAprPct: number;
+  netYieldPct: number;
   tenureMonths: number;
   monthlyCashflowPKR: number;
   projectedProfitPKR: number;
+  profitEarnedToDatePKR: number;
+  healthStatus: 'Current' | 'Grace Period' | 'Reserve Covered';
+  nextPayoutDate: string;
   investedAt: string;
+}
+
+export interface BorrowerActiveLoan {
+  id: string;
+  purpose: string;
+  track: BorrowerTrack;
+  grade: Exclude<RiskGrade, 'D'>;
+  principalPKR: number;
+  remainingPrincipalPKR: number;
+  tenureMonths: number;
+  paidInstallments: number;
+  monthlyInstallmentPKR: number;
+  grossAprPct: number;
+  nextDueDate: string;
+  streakCount: number;
+  status: 'Current' | 'Settled';
+}
+
+export interface SecondaryNoteListing {
+  id: string;
+  loanId: string;
+  sellerName: string;
+  borrowerCity: string;
+  track: BorrowerTrack;
+  grade: 'A' | 'B';
+  faceValuePKR: number;
+  askingPricePKR: number;
+  remainingMonths: number;
+  netYieldPct: number;
+  listedAt: string;
 }
 
 export interface SliceProjection {
@@ -131,67 +236,180 @@ export interface MonteCarloSummary {
   bins: MonteCarloBin[];
 }
 
-export const MAX_LOAN_LIMIT_PKR = 500_000;
-export const MIN_LOAN_LIMIT_PKR = 10_000;
+export interface UnitEconomicsResult {
+  loanSizePKR: number;
+  tenureMonths: number;
+  originationRevenuePKR: number;
+  servicingRevenuePKR: number;
+  verificationEscrowRevenuePKR: number;
+  grossRevenuePKR: number;
+  shieldLockReserveCostPKR: number;
+  kycBureauRaastCostPKR: number;
+  cacUnderwritingCostPKR: number;
+  netContributionPKR: number;
+  annualFixedOpexPKR: number;
+  breakEvenLoansPerYear: number;
+  breakEvenVolumePKR: number;
+}
+
 export const MIN_LENDER_SLICE_PKR = 5_000;
-export const MAX_DTI_THRESHOLD_PCT = 45;
+export const SME_VERIFICATION_FEE_PKR = 2_000;
+export const MAX_DSTI_THRESHOLD_PCT = 35; // SECP-aligned 30%–35% cap
+export const MAX_PLATFORM_LOAN_PKR = 1_000_000;
 
 export const DEFAULT_KIBOR_TENORS: Record<KiborTenor, number> = {
-  '3M': 11.4,
-  '6M': 11.75,
-  '12M': 12.1,
+  '3M': 12.18,
+  '6M': 12.59, // SBP Daily Fixing — Dec 11, 2026
+  '12M': 12.92,
 };
 
-export const TIER_POLICIES: Record<
-  RiskTier,
-  {
-    label: string;
-    minScore: number;
-    maxLimitPKR: number;
-    basePremiumPct: number;
-    defaultProbPct: number;
-  }
-> = {
+export const TRACK_SPECS: Record<BorrowerTrack, TrackSpec> = {
+  salaried: {
+    id: 'salaried',
+    label: 'Salaried Individuals',
+    shortLabel: 'Salaried',
+    urduLabel: 'تنخواہ دار افراد',
+    audience: 'Private/public employees earning Rs80,000–Rs180,000/month with 6+ months job tenure',
+    need: 'Rs100,000–Rs400,000 unsecured personal, medical, or family loans repaid via salary-aligned installments',
+    minAmountPKR: 100_000,
+    maxAmountPKR: 400_000,
+    defaultAmountPKR: 250_000,
+    defaultTenureMonths: 12,
+    defaultIncomePKR: 145_000,
+    disbursementMode: 'Direct Raast Account',
+    cgiEligible: false,
+    defaultDocs: ['3-Month Salary Slip', '6-Month Bank Statement', 'Employment Confirmation Letter'],
+  },
+  student: {
+    id: 'student',
+    label: 'University Students',
+    shortLabel: 'Student',
+    urduLabel: 'یونیورسٹی طلباء',
+    audience: 'Undergraduate/graduate students at HEC-recognized universities with a verified guardian co-signer',
+    need: 'Rs50,000–Rs150,000 semester tuition, certification, or laptop financing with structured repayment',
+    minAmountPKR: 50_000,
+    maxAmountPKR: 150_000,
+    defaultAmountPKR: 100_000,
+    defaultTenureMonths: 12,
+    defaultIncomePKR: 120_000, // Guardian income
+    disbursementMode: 'Direct-to-Vendor / University Escrow',
+    cgiEligible: false,
+    defaultDocs: ['HEC University Enrollment Card', 'Guardian Co-Signer CNIC', 'Guardian Income Proof'],
+  },
+  sme: {
+    id: 'sme',
+    label: 'Small Businesses (MSMEs)',
+    shortLabel: 'Small Business',
+    urduLabel: 'چھوٹے کاروبار',
+    audience: 'Retailers, wholesalers, clinics, and workshops with 1+ year of bank/POS transaction history',
+    need: 'Rs250,000–Rs800,000 inventory restocking or seasonal working-capital loans repaid from sales',
+    minAmountPKR: 250_000,
+    maxAmountPKR: 800_000,
+    defaultAmountPKR: 300_000,
+    defaultTenureMonths: 12,
+    defaultIncomePKR: 220_000,
+    disbursementMode: 'Direct-to-Vendor / University Escrow',
+    cgiEligible: true,
+    defaultDocs: ['12-Month Bank / POS Inflow Statement', 'NTN / Business Registration', 'Supplier Invoice'],
+  },
+  startup: {
+    id: 'startup',
+    label: 'Early-Stage Startups',
+    shortLabel: 'Startup',
+    urduLabel: 'اسٹارٹ اپس',
+    audience: 'Registered young tech/commerce ventures with verified B2B contracts or traction milestones',
+    need: 'Rs300,000–Rs1,000,000 milestone-based operational or fulfillment capital without property mortgage',
+    minAmountPKR: 300_000,
+    maxAmountPKR: 1_000_000,
+    defaultAmountPKR: 500_000,
+    defaultTenureMonths: 18,
+    defaultIncomePKR: 320_000,
+    disbursementMode: 'Milestone Supplier Escrow',
+    cgiEligible: true,
+    defaultDocs: ['SECP Incorporation Certificate', 'Verified B2B Contract / PO', '12-Month Cash-Flow Ledger'],
+  },
+};
+
+export const GRADE_POLICIES: Record<RiskGrade, GradePolicy> = {
   A: {
-    label: 'Tier A · Prime Peer',
-    minScore: 80,
-    maxLimitPKR: 500_000,
-    basePremiumPct: 1.5,
-    defaultProbPct: 1.2,
+    grade: 'A',
+    label: 'Grade A · Low Risk',
+    segmentSummary: 'Confirmed salaried (2+ yrs) & established SMEs',
+    minScore: 78,
+    spreadPct: 5.41, // 12.59 + 5.41 = 18.00% APR (16.00% net lender yield)
+    originationFeePct: 2.0,
+    reserveContributionPct: 1.0,
+    defaultProbPct: 1.1,
+    maxDstiPct: 35,
   },
   B: {
-    label: 'Tier B · Strong Peer',
-    minScore: 65,
-    maxLimitPKR: 350_000,
-    basePremiumPct: 3.25,
-    defaultProbPct: 3.1,
+    grade: 'B',
+    label: 'Grade B · Moderate Risk',
+    segmentSummary: 'Salaried (6+ mos), small shops, co-signed students',
+    minScore: 62,
+    spreadPct: 9.41, // 12.59 + 9.41 = 22.00% APR (20.00% net lender yield)
+    originationFeePct: 2.5,
+    reserveContributionPct: 2.0,
+    defaultProbPct: 2.8,
+    maxDstiPct: 33,
   },
   C: {
-    label: 'Tier C · Moderate Peer',
-    minScore: 50,
-    maxLimitPKR: 200_000,
-    basePremiumPct: 5.5,
-    defaultProbPct: 6.4,
+    grade: 'C',
+    label: 'Grade C · Growth Risk',
+    segmentSummary: 'Early-stage startups & newer micro-businesses',
+    minScore: 48,
+    spreadPct: 13.41, // 12.59 + 13.41 = 26.00% APR (24.00% net lender yield)
+    originationFeePct: 3.5,
+    reserveContributionPct: 3.5,
+    defaultProbPct: 5.4,
+    maxDstiPct: 30,
   },
   D: {
-    label: 'Tier D · Declined / Manual Review',
+    grade: 'D',
+    label: 'Grade D · Declined / Manual Review',
+    segmentSummary: 'Outside automated DSTI or eCIB risk policy',
     minScore: 0,
-    maxLimitPKR: 0,
-    basePremiumPct: 0,
+    spreadPct: 0,
+    originationFeePct: 0,
+    reserveContributionPct: 0,
     defaultProbPct: 14.0,
+    maxDstiPct: 0,
   },
 };
 
-export const EMPLOYMENT_LABELS: Record<EmploymentType, string> = {
-  salaried_verified: 'Salaried (Verified Payroll)',
-  business_registered: 'Registered SME / Trader',
-  freelancer_remittance: 'Export Freelancer (PRC / Remittance)',
-  self_employed_informal: 'Self-Employed (Bank Statement)',
+export const LENDER_TIER_POLICIES: Record<LenderRiskTier, LenderTierPolicy> = {
+  conservative: {
+    id: 'conservative',
+    label: 'Conservative',
+    urduLabel: 'محفوظ',
+    description: 'Matched primarily to Grade A salaried and established SME loans. Maximum 5% single-loan exposure cap.',
+    allowedGrades: ['A'],
+    maxSingleLoanExposurePct: 5,
+    gradeCCapPct: 0,
+  },
+  balanced: {
+    id: 'balanced',
+    label: 'Balanced',
+    urduLabel: 'متوازن',
+    description: 'Diversified across Grade A and Grade B borrowers. Maximum 7.5% single-loan exposure cap.',
+    allowedGrades: ['A', 'B'],
+    maxSingleLoanExposurePct: 7.5,
+    gradeCCapPct: 0,
+  },
+  growth: {
+    id: 'growth',
+    label: 'Growth',
+    urduLabel: 'ترقی پسند',
+    description: 'Full marketplace access including capped Grade C startup listings. Maximum 10% single-loan exposure cap.',
+    allowedGrades: ['A', 'B', 'C'],
+    maxSingleLoanExposurePct: 10,
+    gradeCCapPct: 25,
+  },
 };
 
-export function formatPKR(amount: number): string {
+export function formatPKR(amount: number, prefix: 'Rs' | 'PKR' = 'Rs'): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return `PKR ${safe.toLocaleString('en-US')}`;
+  return prefix === 'Rs' ? `Rs${safe.toLocaleString('en-US')}` : `PKR ${safe.toLocaleString('en-US')}`;
 }
 
 export function validateCNIC(cnic: string): boolean {
@@ -217,13 +435,20 @@ export function calculateMonthlyInstallment(
   return (principalPKR * r * factor) / (factor - 1);
 }
 
+/**
+ * Generates exact reducing-balance amortization schedule.
+ * Lender servicing fee (2.0% p.a.) is deducted proportionally on the reducing balance each month,
+ * matching the PDF worked illustration (Rs300,000, 12m, Grade B 22%: Rs36,936 gross interest, Rs3,358 fee, Rs33,578 net).
+ */
 export function generateAmortizationSchedule(
   principalPKR: number,
   annualRatePct: number,
-  tenureMonths: number
+  tenureMonths: number,
+  servicingFeePct = 2.0
 ): AmortizationRow[] {
   if (principalPKR <= 0 || tenureMonths <= 0) return [];
   const monthlyRate = annualRatePct / 100 / 12;
+  const monthlyFeeRate = servicingFeePct / 100 / 12;
   const baseEmi = calculateMonthlyInstallment(principalPKR, annualRatePct, tenureMonths);
 
   const rows: AmortizationRow[] = [];
@@ -234,10 +459,10 @@ export function generateAmortizationSchedule(
   for (let month = 1; month <= tenureMonths; month++) {
     const opening = balance;
     const markup = opening * monthlyRate;
+    const fee = Math.min(markup, opening * monthlyFeeRate);
     let principal = baseEmi - markup;
     let installment = baseEmi;
 
-    // Final month reconciliation so closing balance settles cleanly at 0 PKR
     if (month === tenureMonths || principal > opening) {
       principal = opening;
       installment = principal + markup;
@@ -253,6 +478,8 @@ export function generateAmortizationSchedule(
       installmentPKR: Math.round(installment),
       principalPKR: Math.round(principal),
       markupPKR: Math.round(markup),
+      servicingFeePKR: Math.round(fee),
+      netLenderPayoutPKR: Math.round(installment - fee),
       closingBalancePKR: Math.round(balance),
       cumulativePrincipalPKR: Math.round(cumPrincipal),
       cumulativeMarkupPKR: Math.round(cumMarkup),
@@ -262,266 +489,262 @@ export function generateAmortizationSchedule(
   return rows;
 }
 
-export function evaluateCreditRisk(
-  profile: BorrowerRiskProfile,
+export function calculateQuickPreview(
+  amountPKR: number,
+  tenureMonths: number,
+  grade: Exclude<RiskGrade, 'D'>,
   kiborRatePct: number,
-  originationFeePct = 0.5
-): RiskAssessment {
-  const safeIncome = Math.max(0, profile.monthlyIncomePKR);
-  const safeDebt = Math.max(0, profile.existingMonthlyDebtPKR);
-  const clampedRequest = Math.min(
-    MAX_LOAN_LIMIT_PKR,
-    Math.max(MIN_LOAN_LIMIT_PKR, Math.round(profile.requestedAmountPKR))
-  );
-  const safeTenure = Math.min(24, Math.max(3, Math.round(profile.tenureMonths)));
-  const safeHistory = Math.min(36, Math.max(0, Math.round(profile.cleanHistoryMonths)));
-  const safeVouches = Math.min(3, Math.max(0, Math.round(profile.peerCircleVouches)));
+  servicingFeePct = 2.0
+) {
+  const policy = GRADE_POLICIES[grade];
+  const grossAprPct = Number((kiborRatePct + policy.spreadPct).toFixed(2));
+  const netLenderYieldPct = Number((grossAprPct - servicingFeePct).toFixed(2));
+  const monthlyInstallmentPKR = Math.round(calculateMonthlyInstallment(amountPKR, grossAprPct, tenureMonths));
+  const originationFeePKR = Math.round((amountPKR * policy.originationFeePct) / 100);
+  const netDisbursedPKR = amountPKR - originationFeePKR;
+  const totalRepayablePKR = monthlyInstallmentPKR * tenureMonths;
+  const totalGrossInterestPKR = Math.max(0, totalRepayablePKR - amountPKR);
+  const lenderServicingFeePKR = Math.round(totalGrossInterestPKR * (servicingFeePct / grossAprPct));
+  const netInterestToLendersPKR = Math.max(0, totalGrossInterestPKR - lenderServicingFeePKR);
+  const monthlyLenderPayoutPKR = Math.round((amountPKR + netInterestToLendersPKR) / tenureMonths);
 
-  // 1. Existing Debt-to-Income Ratio (Weight 30%)
-  const currentDtiPct = safeIncome > 0 ? (safeDebt / safeIncome) * 100 : 100;
-  const dtiRawScore =
-    safeIncome <= 0
-      ? 0
-      : currentDtiPct <= 15
-        ? 100
-        : currentDtiPct >= 55
-          ? 0
-          : Math.round(((55 - currentDtiPct) / 40) * 100);
-
-  // 2. Verified Monthly Income & Employment Stability (Weight 25%)
-  const employmentBase: Record<EmploymentType, number> = {
-    salaried_verified: 92,
-    business_registered: 84,
-    freelancer_remittance: 82,
-    self_employed_informal: 64,
+  return {
+    grade,
+    grossAprPct,
+    netLenderYieldPct,
+    spreadPct: policy.spreadPct,
+    originationFeePct: policy.originationFeePct,
+    originationFeePKR,
+    netDisbursedPKR,
+    monthlyInstallmentPKR,
+    totalRepayablePKR,
+    totalGrossInterestPKR,
+    lenderServicingFeePKR,
+    netInterestToLendersPKR,
+    monthlyLenderPayoutPKR,
+    reserveContributionPKR: Math.round((amountPKR * policy.reserveContributionPct) / 100 + originationFeePKR * 0.15),
   };
-  const incomeTierBonus =
-    safeIncome >= 200_000
-      ? 10
-      : safeIncome >= 120_000
-        ? 6
-        : safeIncome >= 75_000
-          ? 2
-          : safeIncome >= 45_000
-            ? -8
-            : -28;
-  const incomeStabilityRaw = Math.max(
-    0,
-    Math.min(100, employmentBase[profile.employmentType] + incomeTierBonus)
-  );
+}
 
-  // 3. Repayment & Digital Footprint Track Record (Weight 20%)
-  const historyRaw = Math.min(100, Math.round((safeHistory / 24) * 100));
+export function evaluateBorrowerApplication(
+  input: BorrowerApplicationInput,
+  kiborRatePct: number,
+  servicingFeePct = 2.0
+): RiskAssessment {
+  const spec = TRACK_SPECS[input.track];
+  const safeIncome = Math.max(0, input.monthlyIncomePKR);
+  const safeDebt = Math.max(0, input.existingMonthlyDebtPKR);
+  const clampedReq = Math.min(spec.maxAmountPKR, Math.max(spec.minAmountPKR, Math.round(input.requestedAmountPKR)));
+  const safeTenure = Math.min(24, Math.max(3, Math.round(input.tenureMonths)));
 
-  // 4. Community Peer Circle Vouching (Weight 15%) — Zariya differentiator
-  const vouchScoreMap = [40, 68, 86, 100];
-  const vouchRaw = vouchScoreMap[safeVouches] ?? 40;
+  // 1. eCIB & Credit Bureau Score (30%)
+  const ecibRaw =
+    input.ecibOverdueDays > 30
+      ? 15
+      : Math.max(0, Math.min(100, Math.round(((input.ecibScore - 520) / 300) * 100) - input.ecibOverdueDays));
 
-  // 5. Loan-to-Annual-Income Discipline (Weight 10%)
-  const annualIncome = safeIncome * 12;
-  const loanToAnnualPct = annualIncome > 0 ? (clampedRequest / annualIncome) * 100 : 100;
+  // 2. Debt-Service-to-Income Ratio (25%) — SECP 30–35% cap
+  const currentDstiPct = safeIncome > 0 ? (safeDebt / safeIncome) * 100 : 100;
+  const dstiRaw =
+    safeIncome <= 0 ? 0 : Math.max(0, Math.min(100, Math.round(((45 - currentDstiPct) / 35) * 100)));
+
+  // 3. Track Tenure & Cash-Flow Stability (20%)
+  const tenureBaseline =
+    input.track === 'salaried'
+      ? Math.min(100, Math.round((input.jobOrBusinessMonths / 24) * 85) + 15)
+      : input.track === 'sme'
+        ? Math.min(100, Math.round((input.jobOrBusinessMonths / 24) * 80) + 10)
+        : input.track === 'student'
+          ? input.coSignerName && validateCNIC(input.coSignerCnic ?? '')
+            ? 78
+            : 45
+          : Math.min(100, Math.round((input.jobOrBusinessMonths / 18) * 65) + ((input.b2bContractValuePKR ?? 0) >= 500_000 ? 22 : 8));
+
+  // 4. Segment Documentation & KYC Completeness (15%)
+  const verificationRaw = (input.kycVerified ? 55 : 15) + (input.docUploaded ? 45 : 0);
+
+  // 5. Loan-to-Annual-Income / Contract Sizing Discipline (10%)
+  const annualBase = safeIncome * 12;
+  const sizingPct = annualBase > 0 ? (clampedReq / annualBase) * 100 : 100;
   const disciplineRaw =
-    annualIncome <= 0
-      ? 0
-      : loanToAnnualPct <= 15
-        ? 100
-        : loanToAnnualPct >= 60
-          ? 15
-          : Math.round(100 - ((loanToAnnualPct - 15) / 45) * 85);
+    annualBase <= 0 ? 0 : Math.max(20, Math.min(100, Math.round(100 - Math.max(0, sizingPct - 15) * 1.4)));
 
   const factors: FactorScore[] = [
     {
-      id: 'dti',
-      label: 'Debt-to-Income Ratio',
+      id: 'ecib',
+      label: 'SBP eCIB & Credit Bureau History',
       weightPct: 30,
-      rawScore: dtiRawScore,
-      weightedPoints: Number((dtiRawScore * 0.3).toFixed(1)),
-      detail: `${currentDtiPct.toFixed(1)}% existing monthly obligations`,
+      rawScore: ecibRaw,
+      weightedPoints: Number((ecibRaw * 0.3).toFixed(1)),
+      detail: `CIR ${input.ecibScore} · ${input.ecibActiveLoans} active loan(s) · ${input.ecibOverdueDays} overdue days`,
     },
     {
-      id: 'income',
-      label: 'Income & Employment Stability',
+      id: 'dsti',
+      label: 'Debt-Service-to-Income (DSTI)',
       weightPct: 25,
-      rawScore: incomeStabilityRaw,
-      weightedPoints: Number((incomeStabilityRaw * 0.25).toFixed(1)),
-      detail: `${formatPKR(safeIncome)}/mo · ${EMPLOYMENT_LABELS[profile.employmentType]}`,
+      rawScore: dstiRaw,
+      weightedPoints: Number((dstiRaw * 0.25).toFixed(1)),
+      detail: `${currentDstiPct.toFixed(1)}% existing debt ratio (35% ceiling)`,
     },
     {
-      id: 'history',
-      label: 'Digital Repayment Track Record',
+      id: 'stability',
+      label:
+        input.track === 'student'
+          ? 'Guardian Co-Signer & Enrollment Strength'
+          : input.track === 'startup'
+            ? 'Venture Traction & B2B Contracts'
+            : 'Tenure & Cash-Flow Stability',
       weightPct: 20,
-      rawScore: historyRaw,
-      weightedPoints: Number((historyRaw * 0.2).toFixed(1)),
-      detail: `${safeHistory} months clean bill & wallet history`,
+      rawScore: tenureBaseline,
+      weightedPoints: Number((tenureBaseline * 0.2).toFixed(1)),
+      detail:
+        input.track === 'student'
+          ? input.coSignerName
+            ? `Co-signer: ${input.coSignerName}`
+            : 'Guardian co-signer required'
+          : `${input.jobOrBusinessMonths} months verified track record`,
     },
     {
-      id: 'vouch',
-      label: 'Peer Circle Vouching',
+      id: 'kyc',
+      label: 'NADRA e-KYC & Segment Documents',
       weightPct: 15,
-      rawScore: vouchRaw,
-      weightedPoints: Number((vouchRaw * 0.15).toFixed(1)),
-      detail:
-        safeVouches === 0
-          ? 'No community co-guarantors'
-          : `${safeVouches} verified Peer Circle voucher${safeVouches > 1 ? 's' : ''}`,
+      rawScore: verificationRaw,
+      weightedPoints: Number((verificationRaw * 0.15).toFixed(1)),
+      detail: `${input.kycVerified ? 'NADRA KYC verified' : 'KYC pending'} · ${input.docUploaded ? 'Docs uploaded' : 'Docs pending'}`,
     },
     {
       id: 'discipline',
-      label: 'Loan-to-Annual-Income Ratio',
+      label: 'Loan Sizing Discipline',
       weightPct: 10,
       rawScore: disciplineRaw,
       weightedPoints: Number((disciplineRaw * 0.1).toFixed(1)),
-      detail: `${loanToAnnualPct.toFixed(1)}% of annual income requested`,
+      detail: `${sizingPct.toFixed(1)}% of annual verified cash flow`,
     },
   ];
 
-  const totalScore = Number(
-    factors.reduce((sum, item) => sum + item.weightedPoints, 0).toFixed(1)
-  );
+  const totalScore = Number(factors.reduce((s, f) => s + f.weightedPoints, 0).toFixed(1));
 
-  // Determine Risk Tier
-  let tier: RiskTier = 'D';
-  if (totalScore >= TIER_POLICIES.A.minScore) tier = 'A';
-  else if (totalScore >= TIER_POLICIES.B.minScore) tier = 'B';
-  else if (totalScore >= TIER_POLICIES.C.minScore) tier = 'C';
+  // Grade assignment (startups cap at Grade B/C realistically; students usually B/C)
+  let grade: RiskGrade = 'D';
+  if (totalScore >= GRADE_POLICIES.A.minScore && input.track !== 'startup') grade = 'A';
+  else if (totalScore >= GRADE_POLICIES.B.minScore) grade = 'B';
+  else if (totalScore >= GRADE_POLICIES.C.minScore) grade = 'C';
 
-  const policy = TIER_POLICIES[tier];
+  const policy = GRADE_POLICIES[grade];
+  const streakDiscountPct = grade === 'D' ? 0 : Math.min(1.0, input.onTimeStreakDiscountPct ?? 0);
+  const spreadPct = grade === 'D' ? 0 : Math.max(3.5, Number((policy.spreadPct - streakDiscountPct).toFixed(2)));
+  const grossAprPct = grade === 'D' ? 0 : Number((kiborRatePct + spreadPct).toFixed(2));
+  const netLenderYieldPct = grade === 'D' ? 0 : Number(Math.max(0, grossAprPct - servicingFeePct).toFixed(2));
 
-  // Peer Circle discount reduces minimal risk premium by 0.25% per verified voucher (max 0.75%)
-  const peerCircleDiscountPct =
-    tier === 'D' ? 0 : Number(Math.min(0.75, safeVouches * 0.25).toFixed(2));
-  const netRiskPremiumPct =
-    tier === 'D'
-      ? 0
-      : Number(Math.max(0.75, policy.basePremiumPct - peerCircleDiscountPct).toFixed(2));
-  const finalAprPct =
-    tier === 'D' ? 0 : Number((kiborRatePct + netRiskPremiumPct).toFixed(2));
-
-  // Affordability ceiling: proposed total monthly debt <= 45% of monthly income
-  const maxAllowedMonthlyPayment = Math.max(
-    0,
-    safeIncome * (MAX_DTI_THRESHOLD_PCT / 100) - safeDebt
-  );
-  let affordabilityCapPKR = 0;
-  if (tier !== 'D' && maxAllowedMonthlyPayment > 0) {
-    const monthlyRate = finalAprPct / 100 / 12;
-    const pvFactor =
-      monthlyRate > 0
-        ? (1 - Math.pow(1 + monthlyRate, -safeTenure)) / monthlyRate
-        : safeTenure;
-    const rawAffordable = maxAllowedMonthlyPayment * pvFactor;
-    affordabilityCapPKR = Math.floor(rawAffordable / 5_000) * 5_000;
+  // Enforce 30%–35% DSTI affordability cap
+  const maxDstiPct = grade === 'D' ? 0 : policy.maxDstiPct;
+  const maxMonthlyPayment = Math.max(0, safeIncome * (maxDstiPct / 100) - safeDebt);
+  let affordableCap = 0;
+  if (grade !== 'D' && maxMonthlyPayment > 0) {
+    const r = grossAprPct / 100 / 12;
+    const pv = r > 0 ? (1 - Math.pow(1 + r, -safeTenure)) / r : safeTenure;
+    affordableCap = Math.floor((maxMonthlyPayment * pv) / 5_000) * 5_000;
   }
 
-  const maxApprovedLimitPKR =
-    tier === 'D'
-      ? 0
-      : Math.min(MAX_LOAN_LIMIT_PKR, policy.maxLimitPKR, affordabilityCapPKR);
+  const maxApprovedLimitPKR = grade === 'D' ? 0 : Math.min(spec.maxAmountPKR, affordableCap);
 
   const rejectionReasons: string[] = [];
-  if (safeIncome < 40_000) {
-    rejectionReasons.push('Minimum verified monthly income of PKR 40,000 is required.');
+  if (input.ecibOverdueDays > 30) {
+    rejectionReasons.push(`eCIB reports ${input.ecibOverdueDays} overdue days (maximum 30 days allowed).`);
   }
-  if (currentDtiPct > MAX_DTI_THRESHOLD_PCT) {
-    rejectionReasons.push(
-      `Existing debt-to-income (${currentDtiPct.toFixed(1)}%) exceeds the ${MAX_DTI_THRESHOLD_PCT}% safety cap.`
-    );
+  if (currentDstiPct > MAX_DSTI_THRESHOLD_PCT) {
+    rejectionReasons.push(`Existing DSTI (${currentDstiPct.toFixed(1)}%) exceeds Zariya's ${MAX_DSTI_THRESHOLD_PCT}% SECP-aligned ceiling.`);
   }
-  if (tier === 'D') {
-    rejectionReasons.push(
-      `Zariya Trust Score (${totalScore}/100) is below the automated eligibility minimum of 50.`
-    );
+  if (input.track === 'student' && (!input.coSignerName?.trim() || !validateCNIC(input.coSignerCnic ?? ''))) {
+    rejectionReasons.push('University student track requires a verified guardian co-signer name and valid 13-digit CNIC.');
   }
-  if (profile.requestedAmountPKR > MAX_LOAN_LIMIT_PKR) {
-    rejectionReasons.push(
-      `Requested amount exceeds Zariya's hard platform ceiling of ${formatPKR(MAX_LOAN_LIMIT_PKR)}.`
-    );
+  if (grade === 'D') {
+    rejectionReasons.push(`Composite underwriting score (${totalScore}/100) is below the automated approval floor (48).`);
   }
-  if (tier !== 'D' && maxApprovedLimitPKR < MIN_LOAN_LIMIT_PKR) {
+  if (grade !== 'D' && maxApprovedLimitPKR < spec.minAmountPKR) {
     rejectionReasons.push(
-      'Remaining monthly debt capacity cannot support the PKR 10,000 minimum loan size.'
+      `Disposable cash flow supports up to ${formatPKR(maxApprovedLimitPKR)}, below the ${spec.shortLabel} minimum of ${formatPKR(spec.minAmountPKR)}.`
     );
   }
 
   const eligible =
-    tier !== 'D' &&
-    safeIncome >= 40_000 &&
-    currentDtiPct <= MAX_DTI_THRESHOLD_PCT &&
-    maxApprovedLimitPKR >= MIN_LOAN_LIMIT_PKR;
+    grade !== 'D' &&
+    input.ecibOverdueDays <= 30 &&
+    currentDstiPct <= MAX_DSTI_THRESHOLD_PCT &&
+    maxApprovedLimitPKR >= spec.minAmountPKR &&
+    (input.track !== 'student' || (Boolean(input.coSignerName?.trim()) && validateCNIC(input.coSignerCnic ?? '')));
 
-  const effectiveLoanPKR = eligible
-    ? Math.min(clampedRequest, maxApprovedLimitPKR)
-    : 0;
-
+  const effectiveLoanPKR = eligible ? Math.min(clampedReq, maxApprovedLimitPKR) : 0;
   const monthlyInstallmentPKR = eligible
-    ? Math.round(calculateMonthlyInstallment(effectiveLoanPKR, finalAprPct, safeTenure))
+    ? Math.round(calculateMonthlyInstallment(effectiveLoanPKR, grossAprPct, safeTenure))
     : 0;
 
-  const schedule = eligible
-    ? generateAmortizationSchedule(effectiveLoanPKR, finalAprPct, safeTenure)
-    : [];
-  const totalMarkupPKR = schedule.reduce((sum, r) => sum + r.markupPKR, 0);
-  const totalRepayablePKR = effectiveLoanPKR + totalMarkupPKR;
-  const originationFeePKR = eligible
-    ? Math.round((effectiveLoanPKR * originationFeePct) / 100)
+  const totalRepayablePKR = monthlyInstallmentPKR * safeTenure;
+  const totalGrossInterestPKR = eligible ? Math.max(0, totalRepayablePKR - effectiveLoanPKR) : 0;
+  const lenderServicingFeePKR =
+    eligible && grossAprPct > 0 ? Math.round(totalGrossInterestPKR * (servicingFeePct / grossAprPct)) : 0;
+  const netInterestToLendersPKR = Math.max(0, totalGrossInterestPKR - lenderServicingFeePKR);
+  const originationFeePct = policy.originationFeePct;
+  const originationFeePKR = eligible ? Math.round((effectiveLoanPKR * originationFeePct) / 100) : 0;
+  const smeVerificationFeePKR = eligible && (input.track === 'sme' || input.track === 'startup') ? SME_VERIFICATION_FEE_PKR : 0;
+  const netDisbursedPKR = eligible ? effectiveLoanPKR - originationFeePKR : 0;
+  const shieldLockReservePKR = eligible
+    ? Math.round((effectiveLoanPKR * policy.reserveContributionPct) / 100 + originationFeePKR * 0.15)
     : 0;
-
-  const projectedDtiPct =
-    safeIncome > 0
-      ? Number((((safeDebt + monthlyInstallmentPKR) / safeIncome) * 100).toFixed(1))
-      : 100;
-
-  if (eligible && clampedRequest > maxApprovedLimitPKR) {
-    rejectionReasons.push(
-      `Requested ${formatPKR(clampedRequest)} exceeds your tier/affordability limit; auto-adjusted to ${formatPKR(maxApprovedLimitPKR)}.`
-    );
-  }
+  const cgiGuaranteePct = eligible && spec.cgiEligible ? (grade === 'A' ? 50 : grade === 'B' ? 45 : 40) : 0;
+  const projectedDstiPct =
+    safeIncome > 0 ? Number((((safeDebt + monthlyInstallmentPKR) / safeIncome) * 100).toFixed(1)) : 100;
 
   return {
     totalScore,
-    tier,
-    tierLabel: policy.label,
+    grade,
+    gradeLabel: policy.label,
     eligible,
+    track: input.track,
     maxApprovedLimitPKR,
-    requestedAmountPKR: clampedRequest,
+    requestedAmountPKR: clampedReq,
     effectiveLoanPKR,
     kiborRatePct,
-    baseRiskPremiumPct: policy.basePremiumPct,
-    peerCircleDiscountPct,
-    netRiskPremiumPct,
-    finalAprPct,
+    spreadPct,
+    streakDiscountPct,
+    grossAprPct,
+    netLenderYieldPct,
+    originationFeePct,
+    originationFeePKR,
+    smeVerificationFeePKR,
+    netDisbursedPKR,
     monthlyInstallmentPKR,
     totalRepayablePKR,
-    totalMarkupPKR,
-    originationFeePKR,
-    currentDtiPct: Number(currentDtiPct.toFixed(1)),
-    projectedDtiPct,
+    totalGrossInterestPKR,
+    lenderServicingFeePKR,
+    netInterestToLendersPKR,
+    shieldLockReservePKR,
+    cgiGuaranteePct,
+    currentDstiPct: Number(currentDstiPct.toFixed(1)),
+    projectedDstiPct,
+    maxAllowedDstiPct: maxDstiPct,
     factors,
     rejectionReasons,
+    disbursementMode: spec.disbursementMode,
   };
 }
 
 export function calculateLenderSliceReturn(
   slicePKR: number,
-  annualRatePct: number,
+  grossAprPct: number,
   tenureMonths: number,
   kiborRatePct: number,
-  servicingFeePct = 0.25
+  servicingFeePct = 2.0
 ): SliceProjection {
   const safeSlice = Math.max(0, Math.round(slicePKR));
-  const schedule = generateAmortizationSchedule(safeSlice, annualRatePct, tenureMonths);
-  const grossProfitPKR = schedule.reduce((sum, r) => sum + r.markupPKR, 0);
-  const servicingFeePKR = Math.round(
-    safeSlice * (servicingFeePct / 100) * (tenureMonths / 12)
-  );
+  const monthlyEmi = Math.round(calculateMonthlyInstallment(safeSlice, grossAprPct, tenureMonths));
+  const totalGrossRepaid = monthlyEmi * tenureMonths;
+  const grossProfitPKR = Math.max(0, totalGrossRepaid - safeSlice);
+  const servicingFeePKR = grossAprPct > 0 ? Math.round(grossProfitPKR * (servicingFeePct / grossAprPct)) : 0;
   const netProfitPKR = Math.max(0, grossProfitPKR - servicingFeePKR);
   const totalReturnPKR = safeSlice + netProfitPKR;
-  const monthlyCashflowPKR =
-    tenureMonths > 0 ? Math.round(totalReturnPKR / tenureMonths) : 0;
-  const netAnnualYieldPct =
-    safeSlice > 0 && tenureMonths > 0
-      ? Number(((annualRatePct - servicingFeePct)).toFixed(2))
-      : 0;
+  const monthlyCashflowPKR = tenureMonths > 0 ? Math.round(totalReturnPKR / tenureMonths) : 0;
+  const netAnnualYieldPct = safeSlice > 0 ? Number((grossAprPct - servicingFeePct).toFixed(2)) : 0;
   const spreadOverKiborPct = Number((netAnnualYieldPct - kiborRatePct).toFixed(2));
 
   return {
@@ -536,7 +759,102 @@ export function calculateLenderSliceReturn(
   };
 }
 
-// Deterministic Mulberry32 PRNG so Monte Carlo charts are reproducible across renders & tests
+/**
+ * Auto-Split Portfolio allocator respecting lender risk tier and SECP exposure cap.
+ */
+export function buildAutoSplitPlan(
+  totalAmountPKR: number,
+  loans: LoanListing[],
+  riskTier: LenderRiskTier,
+  existingDeployedPKR: number
+): { loan: LoanListing; slicePKR: number }[] {
+  const policy = LENDER_TIER_POLICIES[riskTier];
+  const eligible = loans.filter(
+    (l) => policy.allowedGrades.includes(l.grade) && l.amountPKR - l.fundedPKR >= MIN_LENDER_SLICE_PKR
+  );
+  if (eligible.length === 0 || totalAmountPKR < MIN_LENDER_SLICE_PKR) return [];
+
+  const totalPortfolioBase = Math.max(totalAmountPKR, totalAmountPKR + existingDeployedPKR);
+  const maxPerLoanByCap = Math.max(
+    MIN_LENDER_SLICE_PKR,
+    Math.floor(((totalPortfolioBase * policy.maxSingleLoanExposurePct) / 100) / 1_000) * 1_000
+  );
+
+  // Equal-weight round-robin allocation rounded to Rs5,000 slices (or exact Rs1,000 floor)
+  let remainingBudget = totalAmountPKR;
+  const allocations = new Map<string, number>();
+
+  for (let round = 0; round < 20 && remainingBudget >= MIN_LENDER_SLICE_PKR; round++) {
+    let allocatedAny = false;
+    for (const loan of eligible) {
+      if (remainingBudget < MIN_LENDER_SLICE_PKR) break;
+      const loanLeft = loan.amountPKR - loan.fundedPKR - (allocations.get(loan.id) ?? 0);
+      const currentAllocated = allocations.get(loan.id) ?? 0;
+      const canAdd = Math.min(
+        remainingBudget,
+        loanLeft,
+        Math.max(0, (round === 0 && totalAmountPKR <= 50_000 ? 15_000 : maxPerLoanByCap) - currentAllocated)
+      );
+      const slice = Math.floor(Math.min(canAdd, Math.max(MIN_LENDER_SLICE_PKR, Math.floor(totalAmountPKR / eligible.length / 5_000) * 5_000)) / 1_000) * 1_000;
+      const finalSlice = slice >= MIN_LENDER_SLICE_PKR ? slice : canAdd >= MIN_LENDER_SLICE_PKR ? MIN_LENDER_SLICE_PKR : 0;
+
+      if (finalSlice >= MIN_LENDER_SLICE_PKR) {
+        allocations.set(loan.id, currentAllocated + finalSlice);
+        remainingBudget -= finalSlice;
+        allocatedAny = true;
+      }
+    }
+    if (!allocatedAny) break;
+  }
+
+  return eligible
+    .filter((l) => (allocations.get(l.id) ?? 0) > 0)
+    .map((l) => ({ loan: l, slicePKR: allocations.get(l.id)! }));
+}
+
+export function calculateUnitEconomics(
+  loanSizePKR = 250_000,
+  tenureMonths = 12,
+  annualFixedOpexPKR = 28_000_000,
+  originationPct = 2.5,
+  servicingPct = 2.0
+): UnitEconomicsResult {
+  const grossApr = 22.0; // Blended Grade B equivalent
+  const originationRevenuePKR = Math.round((loanSizePKR * originationPct) / 100);
+  // Scaled to PDF benchmark: Rs2,795 on Rs250,000, 12m at 2.0% p.a.
+  const monthlyEmi = Math.round(calculateMonthlyInstallment(loanSizePKR, grossApr, tenureMonths));
+  const totalInterest = Math.max(0, monthlyEmi * tenureMonths - loanSizePKR);
+  const servicingRevenuePKR = Math.round(totalInterest * (servicingPct / grossApr));
+  const verificationEscrowRevenuePKR = Math.round(SME_VERIFICATION_FEE_PKR * 0.35);
+  const grossRevenuePKR = originationRevenuePKR + servicingRevenuePKR + verificationEscrowRevenuePKR;
+
+  const shieldLockReserveCostPKR = Math.round(loanSizePKR * 0.01 + originationRevenuePKR * 0.15);
+  const kycBureauRaastCostPKR = Math.round(1450 * (tenureMonths / 12));
+  const cacUnderwritingCostPKR = Math.round(1357 * (loanSizePKR / 250_000));
+  const netContributionPKR = Math.max(
+    1,
+    grossRevenuePKR - shieldLockReserveCostPKR - kycBureauRaastCostPKR - cacUnderwritingCostPKR
+  );
+  const breakEvenLoansPerYear = Math.ceil(annualFixedOpexPKR / netContributionPKR);
+  const breakEvenVolumePKR = breakEvenLoansPerYear * loanSizePKR;
+
+  return {
+    loanSizePKR,
+    tenureMonths,
+    originationRevenuePKR,
+    servicingRevenuePKR,
+    verificationEscrowRevenuePKR,
+    grossRevenuePKR,
+    shieldLockReserveCostPKR,
+    kycBureauRaastCostPKR,
+    cacUnderwritingCostPKR,
+    netContributionPKR,
+    annualFixedOpexPKR,
+    breakEvenLoansPerYear,
+    breakEvenVolumePKR,
+  };
+}
+
 function createSeededRng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -550,21 +868,12 @@ function createSeededRng(seed: number): () => number {
 
 export function simulatePortfolioMonteCarlo(
   investments: LenderInvestment[],
-  servicingFeePct = 0.25,
   trials = 500,
   seed = 2026
 ): MonteCarloSummary {
   if (investments.length === 0) {
-    return {
-      trials,
-      expectedYieldPct: 0,
-      p10YieldPct: 0,
-      p50YieldPct: 0,
-      p90YieldPct: 0,
-      bins: [],
-    };
+    return { trials, expectedYieldPct: 0, p10YieldPct: 0, p50YieldPct: 0, p90YieldPct: 0, bins: [] };
   }
-
   const totalCapital = investments.reduce((sum, inv) => sum + inv.slicePKR, 0);
   const rng = createSeededRng(seed);
   const yields: number[] = [];
@@ -572,31 +881,27 @@ export function simulatePortfolioMonteCarlo(
   for (let t = 0; t < trials; t++) {
     let annualNetPKR = 0;
     for (const inv of investments) {
-      const pd = TIER_POLICIES[inv.tier].defaultProbPct / 100;
+      const pd = GRADE_POLICIES[inv.grade].defaultProbPct / 100;
       const defaulted = rng() < pd;
       if (defaulted) {
-        // Assume 45% recovery via Peer Circle & collections
-        const recoveryRate = 0.45 + rng() * 0.2;
-        annualNetPKR -= inv.slicePKR * (1 - recoveryRate);
+        // Shield-Lock 3-layer safeguard covers 55–75% via Dynamic Reserve + CGI
+        const safeguardRecovery = 0.55 + rng() * 0.2;
+        annualNetPKR -= inv.slicePKR * (1 - safeguardRecovery);
       } else {
-        const netRate = (inv.aprPct - servicingFeePct) / 100;
-        annualNetPKR += inv.slicePKR * netRate;
+        annualNetPKR += inv.slicePKR * (inv.netYieldPct / 100);
       }
     }
     yields.push((annualNetPKR / totalCapital) * 100);
   }
 
   yields.sort((a, b) => a - b);
-  const expectedYieldPct = Number(
-    (yields.reduce((s, v) => s + v, 0) / yields.length).toFixed(2)
-  );
+  const expectedYieldPct = Number((yields.reduce((s, v) => s + v, 0) / yields.length).toFixed(2));
   const p10YieldPct = Number(yields[Math.floor(trials * 0.1)].toFixed(2));
   const p50YieldPct = Number(yields[Math.floor(trials * 0.5)].toFixed(2));
   const p90YieldPct = Number(yields[Math.floor(trials * 0.9)].toFixed(2));
 
-  // Build 8 histogram bins spanning min..max (clamped cleanly)
-  const minVal = Math.max(-25, Math.floor(yields[0] - 1));
-  const maxVal = Math.min(30, Math.ceil(yields[yields.length - 1] + 1));
+  const minVal = Math.max(-15, Math.floor(yields[0] - 1));
+  const maxVal = Math.min(32, Math.ceil(yields[yields.length - 1] + 1));
   const binCount = 8;
   const span = Math.max(2, maxVal - minVal);
   const step = span / binCount;
@@ -604,12 +909,7 @@ export function simulatePortfolioMonteCarlo(
   const bins: MonteCarloBin[] = Array.from({ length: binCount }, (_, idx) => {
     const low = minVal + idx * step;
     const high = low + step;
-    return {
-      label: `${low.toFixed(0)}%`,
-      minReturnPct: Number(low.toFixed(1)),
-      maxReturnPct: Number(high.toFixed(1)),
-      count: 0,
-    };
+    return { label: `${low.toFixed(0)}%`, minReturnPct: Number(low.toFixed(1)), maxReturnPct: Number(high.toFixed(1)), count: 0 };
   });
 
   for (const y of yields) {
@@ -618,12 +918,5 @@ export function simulatePortfolioMonteCarlo(
     bins[idx].count += 1;
   }
 
-  return {
-    trials,
-    expectedYieldPct,
-    p10YieldPct,
-    p50YieldPct,
-    p90YieldPct,
-    bins,
-  };
+  return { trials, expectedYieldPct, p10YieldPct, p50YieldPct, p90YieldPct, bins };
 }

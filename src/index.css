@@ -4,6 +4,7 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-urdu: "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -22,13 +23,17 @@
   }
 }
 
+.font-urdu {
+  font-family: var(--font-urdu);
+  line-height: 1.75;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom subtle range slider styling */
 input[type="range"] {
-  accent-color: #047857;
+  accent-color: #144d38;
 }
 
 @media (prefers-reduced-motion: reduce) {

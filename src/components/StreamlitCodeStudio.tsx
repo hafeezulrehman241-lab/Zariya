@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
-import { KiborConfig, MAX_LOAN_LIMIT_PKR, formatPKR } from '../lib/p2pEngine';
+import { KiborConfig } from '../lib/p2pEngine';
 import { generateRequirementsTxt, generateStreamlitAppCode } from '../lib/streamlitCodeGen';
 
 interface StreamlitCodeStudioProps {
@@ -9,29 +9,24 @@ interface StreamlitCodeStudioProps {
 
 const COMPARISON_ROWS = [
   {
-    dimension: 'Brand & Ethos',
-    traditional: 'Formal institutional bank (opaque branch processes, lengthy paperwork)',
-    zariya: 'Zariya (Za-ree-ya, "bridge") — community-first peer credit cooperative in PKR',
+    dimension: 'Pricing & KIBOR Anchor',
+    traditional: 'Opaque bank spreads (KIBOR + 8% to 16%) plus insurance, documentation, and early-settlement penalties',
+    zariya: '6-Month KIBOR (12.59% SBP Dec 11, 2026) + clear grade spread (Grade A 18%, Grade B 22%, Grade C 26% APR)',
   },
   {
-    dimension: 'Loan Ceiling & Sizing',
-    traditional: 'High minimum ticket sizes or rigid salary multiples with hidden processing charges',
-    zariya: `Strict ethical ceiling of ${formatPKR(MAX_LOAN_LIMIT_PKR)} (min PKR 10,000), dynamically sub-capped by affordability`,
+    dimension: 'Borrower Segments',
+    traditional: 'Property mortgage and audited financial statements exclude students, startups, and small shops',
+    zariya: '4 tracks: Salaried (Rs100k–400k), Students (Rs50k–150k), MSMEs (Rs250k–800k), and Startups (Rs300k–1M)',
   },
   {
-    dimension: 'Interest Rate Formula',
-    traditional: 'KIBOR + 8% to 16% bank spread plus insurance, documentation, and early-settlement penalties',
-    zariya: 'Transparent KIBOR + Minimal Risk Premium (+1.50% to +5.50%) minus up to 0.75% Peer Circle discount',
-  },
-  {
-    dimension: 'Credit Risk Criteria',
-    traditional: 'Heavy reliance on physical property collateral or legacy corporate payroll lists',
-    zariya: '5-factor NumPy scorecard: DTI (30%), Income Stability (25%), Digital/Utility History (20%), Peer Vouches (15%), Loan Discipline (10%)',
+    dimension: 'Collateral & Protection',
+    traditional: 'Immovable real-estate deeds or cash margins; old P2P relied on single static provision pots',
+    zariya: 'Shield-Lock 3-layer safeguard: Dynamic First-Loss Reserve, Direct-to-Vendor Escrow, and SECP CGI 40%–50% co-guarantee',
   },
   {
     dimension: 'Lender Participation',
-    traditional: 'Depositors earn below-inflation savings yields while banks keep the spread',
-    zariya: 'Everyday PKR lenders fund fractional slices from PKR 5,000 across multiple tiers with Monte Carlo risk analytics',
+    traditional: 'Low bank deposit yields with zero visibility into who borrows depositor funds',
+    zariya: 'Fractional slices from Rs5,000, Auto-Split diversification, 16%–24% p.a. net monthly yield (after 2.0% fee), and note-transfer board',
   },
 ];
 
@@ -50,7 +45,6 @@ export function StreamlitCodeStudio({ kibor }: StreamlitCodeStudioProps) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback copy for restricted iframe contexts
       const textarea = document.createElement('textarea');
       textarea.value = displayedCode;
       textarea.style.position = 'fixed';
@@ -78,74 +72,56 @@ export function StreamlitCodeStudio({ kibor }: StreamlitCodeStudioProps) {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950">
-            Refined Model & Python Streamlit Code
+            Python Streamlit Studio (zariya.streamlit.app)
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Complete refined specification for <strong className="text-slate-900">Zariya</strong>{' '}
-            and standalone Python code built strictly with{' '}
-            <code className="font-mono text-xs text-emerald-900">streamlit</code>,{' '}
-            <code className="font-mono text-xs text-emerald-900">numpy</code>, and{' '}
-            <code className="font-mono text-xs text-emerald-900">matplotlib</code>.
+            Standalone Streamlit source aligned to Assignment 3 ({kibor.tenor} KIBOR{' '}
+            <span className="font-mono tabular-nums">{kibor.ratePct.toFixed(2)}%</span>, Shield-Lock 3-layer safeguard, 4 borrower tracks, and bilingual KFS).
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => handleDownload('zariya_app.py', pythonCode)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-900 transition-colors whitespace-nowrap shrink-0"
+            onClick={() => handleDownload('streamlit_app.py', pythonCode)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#144D38] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F3C2B] whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" />
-            Download zariya_app.py
+            Download streamlit_app.py
           </button>
           <button
             type="button"
             onClick={() => handleDownload('requirements.txt', requirementsTxt)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap"
           >
             requirements.txt
           </button>
         </div>
       </div>
 
-      {/* Part 1: Refined Product Architecture */}
       <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="border-b border-slate-200 px-6 py-4">
           <h2 className="font-display text-base font-semibold text-slate-950">
-            01. Refined Concept — How Zariya Differs from Traditional Banking
+            Zariya Model Architecture vs. Traditional Banking
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Pronounced <span className="font-medium text-slate-700">Za-ree-ya</span> (Urdu for
-            &ldquo;channel&rdquo; or &ldquo;bridge&rdquo;) — memorable, non-bank, and tailored for
-            Pakistani PKR peer lending.
-          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <th className="px-6 py-3 text-left font-medium w-44">Dimension</th>
-                <th className="px-5 py-3 text-left font-medium">Traditional Bank Model</th>
-                <th className="px-6 py-3 text-left font-medium text-emerald-900">
-                  Zariya Refined P2P Model
-                </th>
+                <th className="px-5 py-3 text-left font-medium">Traditional Banks / Legacy P2P</th>
+                <th className="px-6 py-3 text-left font-medium text-[#144D38]">Zariya (Shield-Lock P2P)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {COMPARISON_ROWS.map((row) => (
-                <tr key={row.dimension} className="hover:bg-slate-50/70">
-                  <td className="px-6 py-3.5 font-semibold text-slate-900 align-top">
-                    {row.dimension}
-                  </td>
-                  <td className="px-5 py-3.5 text-slate-600 leading-relaxed align-top">
-                    {row.traditional}
-                  </td>
-                  <td className="px-6 py-3.5 text-slate-900 leading-relaxed align-top">
-                    {row.zariya}
-                  </td>
+                <tr key={row.dimension}>
+                  <td className="px-6 py-3.5 font-semibold text-slate-900 align-top">{row.dimension}</td>
+                  <td className="px-5 py-3.5 text-slate-600 align-top">{row.traditional}</td>
+                  <td className="px-6 py-3.5 text-slate-900 align-top">{row.zariya}</td>
                 </tr>
               ))}
             </tbody>
@@ -153,35 +129,6 @@ export function StreamlitCodeStudio({ kibor }: StreamlitCodeStudioProps) {
         </div>
       </section>
 
-      {/* Part 2: Quick Local Setup */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="font-display text-base font-semibold text-slate-950 mb-3">
-          02. Run Locally in Python (3 Steps)
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="font-semibold text-slate-900">1. Install dependencies</p>
-            <pre className="mt-2 font-mono text-[11px] text-slate-700 overflow-x-auto">
-              pip install streamlit numpy matplotlib
-            </pre>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="font-semibold text-slate-900">2. Save source file</p>
-            <p className="mt-2 text-slate-600">
-              Download <span className="font-mono text-slate-900">zariya_app.py</span> above or copy
-              the synced source below.
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="font-semibold text-slate-900">3. Launch Streamlit</p>
-            <pre className="mt-2 font-mono text-[11px] text-slate-700 overflow-x-auto">
-              streamlit run zariya_app.py
-            </pre>
-          </div>
-        </div>
-      </section>
-
-      {/* Part 3: Live-Synced Python Source Viewer */}
       <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 bg-slate-50">
           <div className="flex items-center gap-3">
@@ -191,57 +138,41 @@ export function StreamlitCodeStudio({ kibor }: StreamlitCodeStudioProps) {
                 role="tab"
                 aria-selected={activeFile === 'app'}
                 onClick={() => setActiveFile('app')}
-                className={`rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors ${
-                  activeFile === 'app'
-                    ? 'bg-white text-slate-950 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                className={`rounded-md px-3 py-1 font-mono text-xs font-medium ${
+                  activeFile === 'app' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600'
                 }`}
               >
-                zariya_app.py
+                streamlit_app.py
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeFile === 'requirements'}
                 onClick={() => setActiveFile('requirements')}
-                className={`rounded-md px-3 py-1 font-mono text-xs font-medium transition-colors ${
-                  activeFile === 'requirements'
-                    ? 'bg-white text-slate-950 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                className={`rounded-md px-3 py-1 font-mono text-xs font-medium ${
+                  activeFile === 'requirements' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600'
                 }`}
               >
                 requirements.txt
               </button>
             </div>
             <span className="hidden sm:inline text-xs text-slate-500 font-mono tabular-nums">
-              Synced to {kibor.tenor} KIBOR {kibor.ratePct.toFixed(2)}% · {lineCount} lines
+              {kibor.tenor} KIBOR {kibor.ratePct.toFixed(2)}% · {lineCount} lines
             </span>
           </div>
 
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap"
           >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-700" />
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                Copy Code
-              </>
-            )}
+            {copied ? <Check className="h-3.5 w-3.5 text-[#144D38]" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? 'Copied' : 'Copy Code'}
           </button>
         </div>
 
         <div className="max-h-[560px] overflow-auto bg-[#0F172A] p-5">
-          <pre
-            data-testid="streamlit-code-block"
-            className="font-mono text-xs leading-relaxed text-slate-100 whitespace-pre"
-          >
+          <pre data-testid="streamlit-code-block" className="font-mono text-xs leading-relaxed text-slate-100 whitespace-pre">
             <code>{displayedCode}</code>
           </pre>
         </div>
