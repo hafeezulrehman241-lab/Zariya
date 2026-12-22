@@ -34,8 +34,8 @@ export const PAKISTAN_CITIES = [
 
 export const INITIAL_KIBOR_CONFIG: KiborConfig = {
   tenor: '6M',
-  ratePct: 12.59, // SBP Daily Fixing — Dec 11, 2026
-  fixingDate: '11 Dec 2026',
+  ratePct: 12.0, // Current KIBOR Benchmark Rate
+  fixingDate: '22 Dec 2026',
   servicingFeePct: 2.0,
   blendedOriginationFeePct: 2.5,
 };

@@ -42,7 +42,7 @@ import { ZariyaLogo } from './components/ZariyaLogo';
 
 type NavSection = 'borrower' | 'lender' | 'portfolio' | 'admin' | 'streamlit';
 
-const STORAGE_KEY = 'zariya_p2p_state_v2';
+const STORAGE_KEY = 'zariya_p2p_state_v3';
 
 interface PersistedState {
   users: AppUser[];

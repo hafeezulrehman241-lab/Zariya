@@ -11,7 +11,7 @@ const COMPARISON_ROWS = [
   {
     dimension: 'Pricing & KIBOR Anchor',
     traditional: 'Opaque bank spreads (KIBOR + 8% to 16%) plus insurance, documentation, and early-settlement penalties',
-    zariya: '6-Month KIBOR (12.59% SBP Dec 11, 2026) + clear grade spread (Grade A 18%, Grade B 22%, Grade C 26% APR)',
+    zariya: '6-Month KIBOR (12.00% current rate) + clear grade spread (Grade A 17.41%, Grade B 21.41%, Grade C 25.41% APR)',
   },
   {
     dimension: 'Borrower Segments',

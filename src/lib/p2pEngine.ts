@@ -258,9 +258,9 @@ export const MAX_DSTI_THRESHOLD_PCT = 35; // SECP-aligned 30%–35% cap
 export const MAX_PLATFORM_LOAN_PKR = 1_000_000;
 
 export const DEFAULT_KIBOR_TENORS: Record<KiborTenor, number> = {
-  '3M': 12.18,
-  '6M': 12.59, // SBP Daily Fixing — Dec 11, 2026
-  '12M': 12.92,
+  '3M': 11.75,
+  '6M': 12.0, // Current KIBOR Benchmark Rate
+  '12M': 12.3,
 };
 
 export const TRACK_SPECS: Record<BorrowerTrack, TrackSpec> = {

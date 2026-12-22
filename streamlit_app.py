@@ -6,9 +6,9 @@ Private-Banking Edition (Sovereign Emerald · Burnished Brass · Mineral Alabast
 Built with Streamlit, NumPy, and Matplotlib.
 
 Core Policy:
-- 6-Month KIBOR Benchmark: 12.59% p.a. (SBP Daily Fixing, Dec 11, 2026)
+- 6-Month KIBOR Benchmark: 12.00% p.a. (Current Rate, Dec 22, 2026)
 - Borrower Tracks: Salaried (Rs100k-400k), Students (Rs50k-150k), MSMEs (Rs250k-800k), Startups (Rs300k-1M)
-- Pricing: Grade A (KIBOR + 5.41% = 18%), Grade B (+9.41% = 22%), Grade C (+13.41% = 26%)
+- Pricing: Grade A (KIBOR + 5.41% = 17.41%), Grade B (+9.41% = 21.41%), Grade C (+13.41% = 25.41%)
 - Fees: 2.0%-3.5% Borrower Origination (2.5% blended) | 2.00% p.a. Lender Servicing
 - Safeguard: Shield-Lock 3-Layer Non-Collateral Protection (Dynamic Reserve + Direct Vendor Escrow + CGI 40%-50%)
 """
@@ -40,13 +40,13 @@ CRIMSON = "#9E2A2B"
 # ---------------------------------------------------------------------------
 # Financial Policy Constants (Assignment 3)
 # ---------------------------------------------------------------------------
-DEFAULT_KIBOR_TENORS: Dict[str, float] = {"3M": 12.35, "6M": 12.59, "12M": 12.84}
-DEFAULT_KIBOR_RATE = 12.59
+DEFAULT_KIBOR_TENORS: Dict[str, float] = {"3M": 11.75, "6M": 12.00, "12M": 12.30}
+DEFAULT_KIBOR_RATE = 12.00
 LENDER_SERVICING_FEE_PCT = 2.00
 BLENDED_ORIGINATION_FEE_PCT = 2.50
 MIN_SLICE_PKR = 5_000
 MAX_DSTI_PCT = 35.0
-FIXING_DATE = "11 Dec 2026"
+FIXING_DATE = "22 Dec 2026"
 ESCROW_IBAN = "PK42 ZRYA 0000 0481 9203 8841"
 
 TRACK_SPECS: Dict[str, Dict] = {
@@ -1321,7 +1321,7 @@ def view_admin_economics(kibor: float) -> None:
 <div class="zy-kpi-cell"><div class="zy-kpi-label">Origination Fee (2.5%)</div><div class="zy-kpi-val">{fmt_rs(orig_w)}</div><div class="zy-kpi-note">Net: {fmt_rs(300_000-orig_w)}</div></div>
 <div class="zy-kpi-cell"><div class="zy-kpi-label">Borrower Installment</div><div class="zy-kpi-val">{fmt_rs(emi_w)}</div><div class="zy-kpi-note">Total: {fmt_rs(300_000+gross_w)}</div></div>
 <div class="zy-kpi-cell"><div class="zy-kpi-label">Servicing Fee (2.0%)</div><div class="zy-kpi-val brass">{fmt_rs(serv_w)}</div><div class="zy-kpi-note">Markup: {fmt_rs(gross_w)}</div></div>
-<div class="zy-kpi-cell"><div class="zy-kpi-label">Net Interest to Lenders</div><div class="zy-kpi-val emerald">{fmt_rs(gross_w-serv_w)}</div><div class="zy-kpi-note">20.00% p.a. net</div></div>
+<div class="zy-kpi-cell"><div class="zy-kpi-label">Net Interest to Lenders</div><div class="zy-kpi-val emerald">{fmt_rs(gross_w-serv_w)}</div><div class="zy-kpi-note">{kibor+9.41-2:.2f}% p.a. net</div></div>
 </div>
 """)
 
