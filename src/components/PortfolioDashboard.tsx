@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Download, ShieldCheck } from 'lucide-react';
 import {
   BorrowerActiveLoan,
   KiborConfig,
+  LENDER_TIER_POLICIES,
   LenderInvestment,
   TRACK_SPECS,
   formatPKR,
@@ -10,6 +11,7 @@ import {
 } from '../lib/p2pEngine';
 import { AppUser } from '../lib/seedData';
 import { MonteCarloChart } from './Charts';
+import { EscrowBankCard } from './EscrowBankCard';
 
 interface PortfolioDashboardProps {
   user: AppUser;
@@ -47,6 +49,8 @@ export function PortfolioDashboard({
       mc,
     };
   }, [investments]);
+
+  const tierLabel = LENDER_TIER_POLICIES[user.riskTier ?? 'balanced'].label;
 
   const handleDownloadTaxCertificate = () => {
     const lines = [
@@ -87,90 +91,148 @@ export function PortfolioDashboard({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E2E6E3] pb-5">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950">
-            Active Portfolio, Repayment & Safeguard Dashboard
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#B08D45]">
+            Private Ledger · Tax Year 2026–27
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[#0B1F18]">
+            Portfolio, Repayments & Safeguard Ledger
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Real-time Raast installment tracker for borrowers and cash-flow yield ledger with downloadable tax certificates for lenders.
+          <p className="mt-1 text-sm text-[#3F4D47]">
+            Real-time Raast installment tracker and cash-flow yield ledger with downloadable withholding tax certificates.
           </p>
         </div>
         <button
           type="button"
           onClick={handleDownloadTaxCertificate}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E6E3] bg-white px-4 py-2.5 text-xs font-semibold text-[#0D3B2B] hover:border-[#B08D45] transition-colors whitespace-nowrap shrink-0"
         >
-          <Download className="h-3.5 w-3.5" />
+          <Download className="h-3.5 w-3.5 text-[#B08D45]" />
           Download Tax Certificate
         </button>
       </div>
 
       {paidMessage && (
-        <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-950">
-          <CheckCircle2 className="h-4 w-4 text-[#144D38]" />
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-[#0D3B2B]/20 bg-white px-4 py-3 text-xs font-medium text-[#0B1F18]">
+          <CheckCircle2 className="h-4 w-4 text-[#0D3B2B] shrink-0" />
           <span>{paidMessage}</span>
         </div>
       )}
 
-      {/* Section 1: Borrower Repayment Tracker */}
-      <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div className="border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-base font-semibold text-slate-950">
-              Borrower Repayment Tracker (Raast / IBFT)
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              On-time repayments build your formal eCIB credit history and unlock lower rates on future loans.
+      {/* Escrow Pass + 4-Metric Private Banking Strip */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <div className="xl:col-span-5">
+          <EscrowBankCard
+            holderName={user.fullName}
+            cnic={user.cnic}
+            balancePKR={user.walletPKR}
+            label="Escrow Settlement Account"
+            tierLabel={tierLabel}
+          />
+        </div>
+
+        <div className="xl:col-span-7 grid grid-cols-2 divide-x divide-y divide-[#E2E6E3] rounded-2xl border border-[#E2E6E3] bg-white overflow-hidden">
+          <div className="p-6 flex flex-col justify-between">
+            <p className="text-xs font-medium text-[#66756E]">Total Invested Principal</p>
+            <p className="mt-2 font-mono text-2xl sm:text-3xl font-semibold tabular-nums text-[#0B1F18]">
+              {formatPKR(portfolio.totalInvested)}
+            </p>
+            <p className="mt-1 text-[11px] text-[#66756E]">{investments.length} active fractional slices</p>
+          </div>
+          <div className="p-6 flex flex-col justify-between">
+            <p className="text-xs font-medium text-[#66756E]">Cumulative Profit Earned</p>
+            <p className="mt-2 font-mono text-2xl sm:text-3xl font-semibold tabular-nums text-[#0D3B2B]">
+              +{formatPKR(portfolio.totalProfitEarned)}
+            </p>
+            <p className="mt-1 text-[11px] text-[#66756E] font-mono tabular-nums">
+              Projected: +{formatPKR(portfolio.projectedProfit)}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#144D38]">
-            <Award className="h-4 w-4" />
+          <div className="p-6 flex flex-col justify-between">
+            <p className="text-xs font-medium text-[#66756E]">Weighted Net Lender Yield</p>
+            <p className="mt-2 font-mono text-2xl sm:text-3xl font-semibold tabular-nums text-[#0D3B2B]">
+              {portfolio.weightedNetYield.toFixed(2)}%
+            </p>
+            <p className="mt-1 text-[11px] text-[#66756E] font-mono tabular-nums">
+              Monte Carlo net: {portfolio.mc.expectedYieldPct.toFixed(2)}%
+            </p>
+          </div>
+          <div className="p-6 flex flex-col justify-between">
+            <p className="text-xs font-medium text-[#66756E]">Next Scheduled Payout</p>
+            <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#0B1F18]">
+              05 Jan 2027
+            </p>
+            <p className="mt-1 text-[11px] text-[#B08D45] font-mono font-medium tabular-nums">
+              Est. {formatPKR(portfolio.monthlyCashflow)} / mo
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 1: Borrower Repayment Tracker */}
+      <section className="rounded-2xl border border-[#E2E6E3] bg-white overflow-hidden">
+        <div className="border-b border-[#E2E6E3] px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-[#0B1F18]">
+              Borrower Repayment Tracker (Raast / IBFT)
+            </h2>
+            <p className="text-xs text-[#66756E] mt-0.5">
+              On-time repayments build formal eCIB credit history and unlock lower rates on future loans.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D3B2B]">
+            <Award className="h-4 w-4 text-[#B08D45]" />
             On-Time Streak Active
           </span>
         </div>
 
-        <div className="divide-y divide-slate-200">
+        <div className="divide-y divide-[#E2E6E3]">
           {borrowerLoans.map((loan) => {
             const pct = Math.min(100, Math.round((loan.paidInstallments / loan.tenureMonths) * 100));
             return (
-              <div key={loan.id} className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div key={loan.id} className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center hover:bg-[#F6F7F5]/60 transition-colors">
                 <div className="lg:col-span-5 space-y-1">
-                  <p className="font-display text-base font-semibold text-slate-950">{loan.purpose}</p>
-                  <p className="text-xs text-slate-500">
-                    <span className="font-mono text-slate-700">{loan.id}</span> · Grade {loan.grade} ·{' '}
+                  <p className="font-sans text-[15px] font-semibold text-[#0B1F18]">{loan.purpose}</p>
+                  <p className="text-xs text-[#66756E]">
+                    <span className="font-mono text-[#0B1F18] font-medium">{loan.id}</span> · Grade {loan.grade} ·{' '}
                     {TRACK_SPECS[loan.track].shortLabel} · {loan.grossAprPct.toFixed(2)}% APR
                   </p>
-                  <p className="text-xs font-medium text-[#144D38]">
+                  <p className="text-xs font-medium text-[#0D3B2B]">
                     On-time streak: {loan.streakCount} consecutive installment{loan.streakCount === 1 ? '' : 's'}
                     {loan.streakCount >= 4 ? ' (-0.25% loyalty rate unlocked)' : ''}
                   </p>
                 </div>
 
                 <div className="lg:col-span-2">
-                  <p className="text-[11px] text-slate-500">Remaining Principal</p>
-                  <p className="font-mono text-lg font-semibold tabular-nums text-slate-950">
+                  <p className="text-[11px] font-medium text-[#66756E]">Remaining Principal</p>
+                  <p className="font-mono text-lg font-semibold tabular-nums text-[#0B1F18]">
                     {formatPKR(loan.remainingPrincipalPKR)}
                   </p>
-                  <p className="text-[11px] text-slate-500">
-                    {loan.paidInstallments} / {loan.tenureMonths} paid ({pct}%)
-                  </p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 rounded-full bg-[#F6F7F5] border border-[#E2E6E3] overflow-hidden">
+                      <div className="h-full bg-[#0D3B2B]" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-[#66756E]">
+                      {loan.paidInstallments}/{loan.tenureMonths}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="lg:col-span-2">
-                  <p className="text-[11px] text-slate-500">Next Due Date</p>
-                  <p className="font-mono text-sm font-semibold tabular-nums text-slate-900">
+                  <p className="text-[11px] font-medium text-[#66756E]">Next Due Date</p>
+                  <p className="font-mono text-sm font-semibold tabular-nums text-[#0B1F18]">
                     {loan.status === 'Settled' ? 'Settled' : loan.nextDueDate}
                   </p>
-                  <p className="font-mono text-[11px] tabular-nums text-slate-600">
+                  <p className="font-mono text-[11px] tabular-nums text-[#3F4D47]">
                     {formatPKR(loan.monthlyInstallmentPKR)} / mo
                   </p>
                 </div>
 
                 <div className="lg:col-span-3 flex lg:justify-end">
                   {loan.status === 'Settled' ? (
-                    <span className="text-xs font-semibold text-[#144D38] inline-flex items-center gap-1.5">
-                      <CheckCircle2 className="h-4 w-4" />
+                    <span className="text-xs font-semibold text-[#0D3B2B] inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 text-[#B08D45]" />
                       Fully Repaid
                     </span>
                   ) : (
@@ -182,9 +244,9 @@ export function PortfolioDashboard({
                           `Raast installment of ${formatPKR(loan.monthlyInstallmentPKR)} settled for ${loan.id}. eCIB record updated and on-time streak incremented.`
                         );
                       }}
-                      className="rounded-lg bg-[#144D38] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0F3C2B] whitespace-nowrap"
+                      className="rounded-xl bg-[#0D3B2B] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#09261C] transition-colors whitespace-nowrap"
                     >
-                      Pay via Raast / IBFT ({formatPKR(loan.monthlyInstallmentPKR)})
+                      Pay via Raast ({formatPKR(loan.monthlyInstallmentPKR)})
                     </button>
                   )}
                 </div>
@@ -194,120 +256,80 @@ export function PortfolioDashboard({
         </div>
       </section>
 
-      {/* Section 2: Lender Cash-Flow & Yield Ledger */}
-      <section className="space-y-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 rounded-xl border border-slate-200 bg-white">
-          <div className="p-5">
-            <p className="text-xs text-slate-500">Total Invested Principal</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-950">
-              {formatPKR(portfolio.totalInvested)}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">{investments.length} active slices</p>
-          </div>
-          <div className="p-5">
-            <p className="text-xs text-slate-500">Cumulative Profit Earned</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#144D38]">
-              +{formatPKR(portfolio.totalProfitEarned)}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 font-mono tabular-nums">
-              Projected: +{formatPKR(portfolio.projectedProfit)}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-xs text-slate-500">Weighted Net Lender Yield</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#144D38]">
-              {portfolio.weightedNetYield.toFixed(2)}%
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 font-mono tabular-nums">
-              Monte Carlo net: {portfolio.mc.expectedYieldPct.toFixed(2)}%
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-xs text-slate-500">Next Scheduled Payout</p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-950">
-              05 Jan 2027
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 font-mono tabular-nums">
-              Est. {formatPKR(portfolio.monthlyCashflow)} / mo
-            </p>
-          </div>
+      {/* Holdings & Loan Health Ledger Table */}
+      <div className="rounded-2xl border border-[#E2E6E3] bg-white overflow-hidden">
+        <div className="border-b border-[#E2E6E3] px-6 py-4 flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-semibold text-[#0B1F18]">
+            Lender Cash-Flow & Yield Ledger
+          </h2>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3F4D47]">
+            <ShieldCheck className="h-4 w-4 text-[#B08D45]" />
+            Shield-Lock Reserve Active
+          </span>
         </div>
-
-        {/* Holdings & Loan Health Ledger Table */}
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-slate-950">
-              Lender Cash-Flow & Yield Ledger
-            </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-              <ShieldCheck className="h-4 w-4 text-[#144D38]" />
-              Shield-Lock Reserve Active
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                  <th className="px-6 py-3 text-left font-medium">Loan / Borrower</th>
-                  <th className="px-4 py-3 text-left font-medium">Grade & Track</th>
-                  <th className="px-4 py-3 text-right font-medium">Principal</th>
-                  <th className="px-4 py-3 text-right font-medium">Net Yield</th>
-                  <th className="px-4 py-3 text-right font-medium">Profit Earned</th>
-                  <th className="px-4 py-3 text-left font-medium">Next Payout</th>
-                  <th className="px-6 py-3 text-left font-medium">Health Status</th>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[#E2E6E3] bg-[#F6F7F5] text-[#66756E]">
+                <th className="px-6 py-3 text-left font-semibold">Loan / Borrower</th>
+                <th className="px-4 py-3 text-left font-semibold">Grade & Track</th>
+                <th className="px-4 py-3 text-right font-semibold">Principal</th>
+                <th className="px-4 py-3 text-right font-semibold">Net Yield</th>
+                <th className="px-4 py-3 text-right font-semibold">Profit Earned</th>
+                <th className="px-4 py-3 text-left font-semibold">Next Payout</th>
+                <th className="px-6 py-3 text-left font-semibold">Health Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E6E3]">
+              {investments.map((inv) => (
+                <tr key={inv.id} className="hover:bg-[#F6F7F5]/70">
+                  <td className="px-6 py-3.5">
+                    <p className="font-semibold text-[#0B1F18]">{inv.borrowerName}</p>
+                    <p className="text-[11px] text-[#66756E] font-mono">{inv.loanId}</p>
+                  </td>
+                  <td className="px-4 py-3.5 text-[#3F4D47]">
+                    Grade {inv.grade} · {TRACK_SPECS[inv.track].shortLabel}
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-mono tabular-nums font-semibold text-[#0B1F18]">
+                    {formatPKR(inv.slicePKR)}
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-mono tabular-nums text-[#0D3B2B] font-medium">
+                    {inv.netYieldPct.toFixed(2)}%
+                  </td>
+                  <td className="px-4 py-3.5 text-right font-mono tabular-nums text-[#0D3B2B] font-medium">
+                    +{formatPKR(inv.profitEarnedToDatePKR)}
+                  </td>
+                  <td className="px-4 py-3.5 font-mono tabular-nums text-[#66756E]">
+                    {inv.nextPayoutDate}
+                  </td>
+                  <td className="px-6 py-3.5 font-semibold">
+                    {inv.healthStatus === 'Reserve Covered' ? (
+                      <span className="text-[#B08D45]">Reserve Covered</span>
+                    ) : inv.healthStatus === 'Grace Period' ? (
+                      <span className="text-[#9E2A2B]">Grace Period (15d)</span>
+                    ) : (
+                      <span className="text-[#0D3B2B]">Current</span>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {investments.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5">
-                      <p className="font-semibold text-slate-900">{inv.borrowerName}</p>
-                      <p className="text-[11px] text-slate-500 font-mono">{inv.loanId}</p>
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-700">
-                      Grade {inv.grade} · {TRACK_SPECS[inv.track].shortLabel}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono tabular-nums font-semibold text-slate-950">
-                      {formatPKR(inv.slicePKR)}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono tabular-nums text-[#144D38]">
-                      {inv.netYieldPct.toFixed(2)}%
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono tabular-nums text-[#144D38]">
-                      +{formatPKR(inv.profitEarnedToDatePKR)}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono tabular-nums text-slate-600">
-                      {inv.nextPayoutDate}
-                    </td>
-                    <td className="px-6 py-3.5 font-medium text-slate-800">
-                      {inv.healthStatus === 'Reserve Covered' ? (
-                        <span className="text-amber-800 font-semibold">Reserve Covered</span>
-                      ) : inv.healthStatus === 'Grace Period' ? (
-                        <span className="text-amber-700">Grace Period (15d)</span>
-                      ) : (
-                        <span className="text-[#144D38]">Current</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
+      </div>
 
-        {/* Monte Carlo Simulation */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-          <div>
-            <h2 className="font-display text-base font-semibold text-slate-950">
-              Monte Carlo Safeguard-Adjusted Yield Distribution (500 Scenarios)
-            </h2>
-            <p className="text-xs text-slate-500">
-              Models default probability alongside Shield-Lock 3-layer recovery (Dynamic Reserve + CGI 40%–50% partial-loss co-guarantee) against {kibor.tenor} KIBOR ({kibor.ratePct.toFixed(2)}%).
-            </p>
-          </div>
-          <MonteCarloChart summary={portfolio.mc} kiborRatePct={kibor.ratePct} />
+      {/* Monte Carlo Simulation */}
+      <div className="rounded-2xl border border-[#E2E6E3] bg-white p-6 space-y-4">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-[#0B1F18]">
+            Monte Carlo Safeguard-Adjusted Yield Distribution
+          </h2>
+          <p className="text-xs text-[#66756E] mt-0.5">
+            500 simulated scenarios modeling default probability with Shield-Lock 3-layer recovery (Dynamic Reserve + CGI 40%–50% co-guarantee) against {kibor.tenor} KIBOR ({kibor.ratePct.toFixed(2)}%).
+          </p>
         </div>
-      </section>
+        <MonteCarloChart summary={portfolio.mc} kiborRatePct={kibor.ratePct} />
+      </div>
     </div>
   );
 }

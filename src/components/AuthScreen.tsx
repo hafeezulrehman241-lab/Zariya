@@ -24,6 +24,7 @@ import {
 } from '../lib/p2pEngine';
 import { Language, UI_COPY } from '../lib/i18n';
 import { AppUser, PAKISTAN_CITIES } from '../lib/seedData';
+import { ZariyaLogo } from './ZariyaLogo';
 
 const HERO_PANEL_IMAGE = '/src/assets/images/zariya_architecture_panel_1796573766107.jpg';
 
@@ -63,7 +64,6 @@ export function AuthScreen({
   const [calcGrade, setCalcGrade] = useState<Exclude<RiskGrade, 'D'>>('B');
   const [imgFailed, setImgFailed] = useState(false);
 
-  // Auth modal drawer
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [loginEmail, setLoginEmail] = useState('ayesha@zariya.pk');
@@ -85,6 +85,10 @@ export function AuthScreen({
 
   const isUr = lang === 'ur';
 
+  const principalSharePct = (calcAmount / Math.max(1, calc.totalRepayablePKR)) * 100;
+  const lenderInterestSharePct = (calc.netInterestToLendersPKR / Math.max(1, calc.totalRepayablePKR)) * 100;
+  const servicingSharePct = (calc.lenderServicingFeePKR / Math.max(1, calc.totalRepayablePKR)) * 100;
+
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -94,7 +98,7 @@ export function AuthScreen({
     );
     if (!found) {
       setLoginError(
-        'Credentials not found. Use ayesha@zariya.pk, kamran@zariya.pk, or admin@zariya.pk (password: zariya123).'
+        'Credentials not found. Try ayesha@zariya.pk, kamran@zariya.pk, or admin@zariya.pk (password: zariya123).'
       );
       return;
     }
@@ -143,83 +147,84 @@ export function AuthScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Clean 3-Zone Top Navigation Bar */}
-      <header className="w-full border-b border-slate-200 bg-white sticky top-0 z-30">
+    <div className="min-h-screen bg-[#F6F7F5] text-[#0B1F18] flex flex-col">
+      {/* Clean 3-Zone Institutional Header */}
+      <header className="w-full border-b border-[#E2E6E3] bg-white sticky top-0 z-30">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-6 py-4">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="font-display text-xl font-bold tracking-tight text-[#144D38] whitespace-nowrap shrink-0"
+            aria-label="Zariya Home"
+            className="hover:opacity-90 transition-opacity"
           >
-            Zariya
+            <ZariyaLogo variant="light" size="md" />
           </button>
 
           <nav
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
-            aria-label="Platform sections"
+            className="hidden md:flex items-center gap-7 text-[13.5px] font-medium text-[#3F4D47]"
+            aria-label="Platform navigation"
           >
             <button
               type="button"
               onClick={() => onJumpToView('borrower', selectedTrack)}
-              className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#0B1F18] transition-colors whitespace-nowrap shrink-0"
             >
               Borrower Portal
             </button>
             <button
               type="button"
               onClick={() => onJumpToView('lender')}
-              className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#0B1F18] transition-colors whitespace-nowrap shrink-0"
             >
               Lender Marketplace
             </button>
             <button
               type="button"
               onClick={() => onJumpToView('portfolio')}
-              className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#0B1F18] transition-colors whitespace-nowrap shrink-0"
             >
               Active Ledger
             </button>
             <button
               type="button"
               onClick={() => onJumpToView('admin')}
-              className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#0B1F18] transition-colors whitespace-nowrap shrink-0"
             >
-              Shield-Lock Monitor
+              Shield-Lock
             </button>
           </nav>
 
           <button
             type="button"
             onClick={() => setAuthModalOpen(true)}
-            className="rounded-lg bg-[#144D38] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F3C2B] transition-colors whitespace-nowrap shrink-0"
+            className="rounded-lg bg-[#0D3B2B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#09261C] transition-colors whitespace-nowrap shrink-0"
           >
             Sign In
           </button>
         </div>
       </header>
 
-      {/* Live Marketplace Ticker Strip (Screen 1) */}
-      <div className="w-full border-b border-slate-200 bg-[#144D38] text-white">
+      {/* Sovereign Emerald Live Benchmark Ribbon */}
+      <div className="w-full bg-[#09261C] text-white border-b-2 border-[#B08D45]/70">
         <div className="mx-auto max-w-[1280px] px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
-            <span className="inline-flex items-center gap-2">
-              <span className="text-emerald-200">{isUr ? UI_COPY.tickerKibor.ur : UI_COPY.tickerKibor.en}:</span>
-              <strong className="font-mono tabular-nums font-semibold">{kibor.ratePct.toFixed(2)}% p.a.</strong>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span>
+              <span className="text-emerald-200/80">{isUr ? UI_COPY.tickerKibor.ur : UI_COPY.tickerKibor.en}:</span>{' '}
+              <strong className="font-mono tabular-nums font-semibold text-[#E5CA88]">{kibor.ratePct.toFixed(2)}%</strong>
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-emerald-500/60">·</span>
-            <span className="inline-flex items-center gap-2">
-              <span className="text-emerald-200">{isUr ? UI_COPY.tickerFunded.ur : UI_COPY.tickerFunded.en}:</span>
+            <span aria-hidden="true" className="hidden sm:inline text-white/20">|</span>
+            <span>
+              <span className="text-emerald-200/80">{isUr ? UI_COPY.tickerFunded.ur : UI_COPY.tickerFunded.en}:</span>{' '}
               <strong className="font-mono tabular-nums font-semibold">{formatPKR(totalFundedPKR)}</strong>
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-emerald-500/60">·</span>
-            <span className="inline-flex items-center gap-2">
-              <span className="text-emerald-200">{isUr ? UI_COPY.tickerYield.ur : UI_COPY.tickerYield.en}:</span>
+            <span aria-hidden="true" className="hidden sm:inline text-white/20">|</span>
+            <span>
+              <span className="text-emerald-200/80">{isUr ? UI_COPY.tickerYield.ur : UI_COPY.tickerYield.en}:</span>{' '}
               <strong className="font-mono tabular-nums font-semibold">{avgNetYieldPct.toFixed(1)}% p.a.</strong>
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-emerald-500/60">·</span>
-            <span className="inline-flex items-center gap-2">
-              <span className="text-emerald-200">{isUr ? UI_COPY.tickerDefault.ur : UI_COPY.tickerDefault.en}:</span>
+            <span aria-hidden="true" className="hidden sm:inline text-white/20">|</span>
+            <span>
+              <span className="text-emerald-200/80">{isUr ? UI_COPY.tickerDefault.ur : UI_COPY.tickerDefault.en}:</span>{' '}
               <strong className="font-mono tabular-nums font-semibold">1.4%</strong>
             </span>
           </div>
@@ -227,106 +232,129 @@ export function AuthScreen({
           <button
             type="button"
             onClick={onToggleLang}
-            className="text-xs font-semibold text-emerald-100 hover:text-white underline underline-offset-4 whitespace-nowrap shrink-0"
+            className="text-xs font-semibold text-[#E5CA88] hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
-            {isUr ? 'Switch to English' : 'اردو میں دیکھیں'}
+            {isUr ? 'English' : 'اردو'}
           </button>
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-10 space-y-10">
-        {/* Hero Split Section */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
-            <p className={`text-xs font-medium text-[#144D38] ${isUr ? 'font-urdu text-right' : ''}`} dir={isUr ? 'rtl' : 'ltr'}>
+      {/* Main Editorial Banking Canvas */}
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-12 lg:py-14 space-y-14">
+        {/* Hero Split */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
+            <p
+              className={`text-xs font-semibold tracking-[0.06em] text-[#8F7030] ${isUr ? 'font-urdu text-right tracking-normal' : ''}`}
+              dir={isUr ? 'rtl' : 'ltr'}
+            >
               {isUr ? UI_COPY.brandSubtitle.ur : UI_COPY.brandSubtitle.en}
             </p>
             <h1
               dir={isUr ? 'rtl' : 'ltr'}
-              className={`font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-[-0.02em] text-slate-950 leading-[1.16] ${
-                isUr ? 'font-urdu text-right leading-[1.45]' : ''
+              className={`font-display text-4xl sm:text-[2.85rem] lg:text-[3.35rem] font-semibold tracking-[-0.025em] text-[#0B1F18] leading-[1.1] ${
+                isUr ? 'font-urdu text-right leading-[1.45] text-3xl sm:text-4xl' : ''
               }`}
             >
               {isUr ? UI_COPY.heroHeadline.ur : UI_COPY.heroHeadline.en}
             </h1>
             <p
               dir={isUr ? 'rtl' : 'ltr'}
-              className={`text-base text-slate-600 leading-relaxed max-w-2xl ${
+              className={`text-[15.5px] sm:text-base text-[#3F4D47] leading-[1.68] max-w-2xl ${
                 isUr ? 'font-urdu text-right' : ''
               }`}
             >
               {isUr ? UI_COPY.heroDescription.ur : UI_COPY.heroDescription.en}
             </p>
 
-            {/* Quick Persona Launch Links */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <button
                 type="button"
                 onClick={() => onJumpToView('borrower', selectedTrack)}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#144D38] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F3C2B] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0D3B2B] px-6 py-3 text-sm font-semibold text-white hover:bg-[#09261C] transition-colors whitespace-nowrap"
               >
                 Apply as Borrower
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 text-[#D2B470]" />
               </button>
               <button
                 type="button"
                 onClick={() => onJumpToView('lender')}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#C9D3CD] bg-white px-6 py-3 text-sm font-semibold text-[#0B1F18] hover:border-[#0D3B2B] transition-colors whitespace-nowrap"
               >
-                Explore Lender Marketplace
-              </button>
-              <button
-                type="button"
-                onClick={() => onJumpToView('streamlit')}
-                className="text-sm font-semibold text-[#144D38] hover:underline px-2 py-2 whitespace-nowrap"
-              >
-                View Streamlit Code
+                Start Lending from Rs5,000
               </button>
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100 h-full min-h-[260px]">
+            <div className="relative overflow-hidden rounded-2xl border border-[#DCE2DE] bg-[#EAECE9] h-full min-h-[290px]">
               {!imgFailed ? (
                 <img
                   src={HERO_PANEL_IMAGE}
-                  alt="Modern architectural limestone and deep emerald glass facade representing Zariya credit infrastructure"
+                  alt="Sunlit limestone and emerald glass financial architecture representing Zariya credit infrastructure"
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(true)}
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-emerald-50 p-6 text-center">
-                  <Building2 className="h-8 w-8 text-[#144D38] mb-2" />
-                  <p className="font-display text-sm font-semibold text-slate-900">Zariya Credit Network</p>
+                <div className="flex h-full w-full flex-col items-center justify-center bg-[#0D3B2B] p-8 text-center text-white">
+                  <Building2 className="h-9 w-9 text-[#D2B470] mb-3" />
+                  <p className="font-display text-lg font-semibold">Zariya Credit Exchange</p>
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-transparent p-5 text-white">
-                <p className="text-xs text-emerald-100">
-                  SECP S.R.O. 2121(I)/2025 Aligned · Raast Settlement · 3-Layer Shield-Lock
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071D15]/90 via-[#071D15]/50 to-transparent p-6 text-white">
+                <p className="font-display text-lg font-medium leading-snug text-white">
+                  Zero real-estate collateral. Institutional 3-layer safeguard.
+                </p>
+                <p className="mt-1.5 text-xs text-emerald-100/80">
+                  SBP Raast rails · NADRA e-KYC · eCIB credit bureau integration
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Dual Role Entry Cards (Screen 1) */}
+        {/* Quiet Institutional Trust Rail */}
+        <section
+          aria-label="Regulatory standards"
+          className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E6E3] border-y border-[#E2E6E3] py-5"
+        >
+          <div className="px-4 first:pl-0 py-2">
+            <p className="text-[11px] font-medium text-[#66756E]">Regulatory Alignment</p>
+            <p className="mt-0.5 text-sm font-semibold text-[#0B1F18]">SECP S.R.O. 2121(I)/2025</p>
+          </div>
+          <div className="px-4 py-2">
+            <p className="text-[11px] font-medium text-[#66756E]">Instant Settlement Rail</p>
+            <p className="mt-0.5 text-sm font-semibold text-[#0B1F18]">SBP Raast & Segregated Escrow</p>
+          </div>
+          <div className="px-4 py-2">
+            <p className="text-[11px] font-medium text-[#66756E]">Non-Collateral Protection</p>
+            <p className="mt-0.5 text-sm font-semibold text-[#0B1F18]">Shield-Lock 3-Layer Reserve</p>
+          </div>
+          <div className="px-4 last:pr-0 py-2">
+            <p className="text-[11px] font-medium text-[#66756E]">Consumer Disclosure</p>
+            <p className="mt-0.5 text-sm font-semibold text-[#0B1F18]">Bilingual KFS · 24h Cooling-Off</p>
+          </div>
+        </section>
+
+        {/* Dual Role Entry Cards */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-          {/* Borrower Role Card with Track Selector */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-[#144D38]">Four Borrower Tracks · Zero Property Mortgage</p>
-                <h2 className={`font-display text-xl font-bold text-slate-950 ${isUr ? 'font-urdu text-right' : ''}`} dir={isUr ? 'rtl' : 'ltr'}>
+          {/* Borrower Entry */}
+          <div className="rounded-2xl border border-[#E2E6E3] bg-white p-7 flex flex-col justify-between gap-7">
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <p className="font-mono text-[11px] font-medium text-[#8F7030]">01 · Borrower Financing Tracks</p>
+                <h2
+                  className={`font-display text-2xl font-semibold text-[#0B1F18] ${isUr ? 'font-urdu text-right' : ''}`}
+                  dir={isUr ? 'rtl' : 'ltr'}
+                >
                   {isUr ? UI_COPY.roleBorrowerTitle.ur : UI_COPY.roleBorrowerTitle.en}
                 </h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-[#3F4D47] leading-relaxed">
                   {isUr ? UI_COPY.roleBorrowerDesc.ur : UI_COPY.roleBorrowerDesc.en}
                 </p>
               </div>
 
-              {/* Track Selector Buttons */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Select borrower track">
                 {(['salaried', 'student', 'sme', 'startup'] as BorrowerTrack[]).map((t) => {
                   const Icon = TRACK_ICONS[t];
@@ -340,13 +368,13 @@ export function AuthScreen({
                         setCalcAmount(TRACK_SPECS[t].defaultAmountPKR);
                         setCalcTenure(TRACK_SPECS[t].defaultTenureMonths);
                       }}
-                      className={`flex flex-col items-start gap-1.5 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      className={`flex flex-col items-start gap-2 rounded-xl border px-3 py-3 text-left transition-colors ${
                         active
-                          ? 'border-[#144D38] bg-emerald-50/70 text-[#144D38]'
-                          : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-slate-300'
+                          ? 'border-[#0D3B2B] bg-[#0D3B2B]/[0.04] text-[#0D3B2B]'
+                          : 'border-[#E2E6E3] bg-[#F6F7F5]/60 text-[#3F4D47] hover:border-[#C2CBC6]'
                       }`}
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#B08D45]' : 'text-[#66756E]'}`} />
                       <span className="text-xs font-semibold leading-tight">
                         {isUr ? TRACK_SPECS[t].urduLabel : TRACK_SPECS[t].shortLabel}
                       </span>
@@ -355,17 +383,16 @@ export function AuthScreen({
                 })}
               </div>
 
-              {/* Selected Track Summary */}
-              <div className="border-t border-slate-200 pt-4 text-xs text-slate-600 space-y-1">
-                <p className="font-semibold text-slate-900">
+              <div className="border-t border-[#E2E6E3] pt-4 text-xs text-[#3F4D47] space-y-1">
+                <p className="font-semibold text-[#0B1F18]">
                   {TRACK_SPECS[selectedTrack].label} ·{' '}
-                  <span className="font-mono tabular-nums text-[#144D38]">
+                  <span className="font-mono tabular-nums text-[#0D3B2B]">
                     {formatPKR(TRACK_SPECS[selectedTrack].minAmountPKR)} – {formatPKR(TRACK_SPECS[selectedTrack].maxAmountPKR)}
                   </span>
                 </p>
                 <p>{TRACK_SPECS[selectedTrack].need}</p>
-                <p className="text-slate-500">
-                  Disbursement: <span className="text-slate-700 font-medium">{TRACK_SPECS[selectedTrack].disbursementMode}</span>
+                <p className="text-[#66756E]">
+                  Disbursement channel: <span className="text-[#0B1F18] font-medium">{TRACK_SPECS[selectedTrack].disbursementMode}</span>
                 </p>
               </div>
             </div>
@@ -373,56 +400,61 @@ export function AuthScreen({
             <button
               type="button"
               onClick={() => onJumpToView('borrower', selectedTrack)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#144D38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0F3C2B] transition-colors"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0D3B2B] px-5 py-3 text-sm font-semibold text-white hover:bg-[#09261C] transition-colors"
             >
               Start {TRACK_SPECS[selectedTrack].shortLabel} Application
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 text-[#D2B470]" />
             </button>
           </div>
 
-          {/* Lender Role Card */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-[#144D38]">Fractional Co-Lending from {formatPKR(MIN_LENDER_SLICE_PKR)}</p>
-                <h2 className={`font-display text-xl font-bold text-slate-950 ${isUr ? 'font-urdu text-right' : ''}`} dir={isUr ? 'rtl' : 'ltr'}>
+          {/* Lender Entry */}
+          <div className="rounded-2xl border border-[#E2E6E3] bg-white p-7 flex flex-col justify-between gap-7">
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <p className="font-mono text-[11px] font-medium text-[#8F7030]">
+                  02 · Retail Investor Allocation (Min {formatPKR(MIN_LENDER_SLICE_PKR)})
+                </p>
+                <h2
+                  className={`font-display text-2xl font-semibold text-[#0B1F18] ${isUr ? 'font-urdu text-right' : ''}`}
+                  dir={isUr ? 'rtl' : 'ltr'}
+                >
                   {isUr ? UI_COPY.roleLenderTitle.ur : UI_COPY.roleLenderTitle.en}
                 </h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-[#3F4D47] leading-relaxed">
                   {isUr ? UI_COPY.roleLenderDesc.ur : UI_COPY.roleLenderDesc.en}
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/70">
-                <div className="p-3.5">
-                  <p className="text-[11px] text-slate-500">Grade A Net Yield</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#144D38]">
+              <div className="grid grid-cols-3 divide-x divide-[#E2E6E3] border border-[#E2E6E3] rounded-xl bg-[#F6F7F5]/70">
+                <div className="p-4">
+                  <p className="text-[11px] text-[#66756E]">Grade A Net</p>
+                  <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#0D3B2B]">
                     {(kibor.ratePct + GRADE_POLICIES.A.spreadPct - kibor.servicingFeePct).toFixed(2)}%
                   </p>
                 </div>
-                <div className="p-3.5">
-                  <p className="text-[11px] text-slate-500">Grade B Net Yield</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#144D38]">
+                <div className="p-4">
+                  <p className="text-[11px] text-[#66756E]">Grade B Net</p>
+                  <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#0D3B2B]">
                     {(kibor.ratePct + GRADE_POLICIES.B.spreadPct - kibor.servicingFeePct).toFixed(2)}%
                   </p>
                 </div>
-                <div className="p-3.5">
-                  <p className="text-[11px] text-slate-500">Grade C Net Yield</p>
-                  <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[#144D38]">
+                <div className="p-4">
+                  <p className="text-[11px] text-[#66756E]">Grade C Net</p>
+                  <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#0D3B2B]">
                     {(kibor.ratePct + GRADE_POLICIES.C.spreadPct - kibor.servicingFeePct).toFixed(2)}%
                   </p>
                 </div>
               </div>
 
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Protected by <strong className="text-slate-900">Shield-Lock</strong>: Dynamic First-Loss Contingent Reserve (1.0%–3.5% + 15% of origination fee), Direct-to-Vendor Escrow, and SECP-licensed CGI partial-loss guarantees (40%–50%) on eligible MSME and startup loans.
+              <p className="text-xs text-[#3F4D47] leading-relaxed">
+                Every loan carries <strong className="text-[#0B1F18]">Shield-Lock</strong> protection: Dynamic First-Loss Reserve (1.0%–3.5% + 15% of origination fees), Direct-to-Vendor Escrow, and SECP-licensed CGI partial-loss co-guarantees (40%–50%) on eligible MSME and startup facilities.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => onJumpToView('lender')}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-slate-50 transition-colors"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#0D3B2B] bg-white px-5 py-3 text-sm font-semibold text-[#0D3B2B] hover:bg-[#0D3B2B]/[0.04] transition-colors"
             >
               Open Lender Marketplace (Demo Wallet Rs450,000)
               <ArrowRight className="h-4 w-4" />
@@ -430,44 +462,44 @@ export function AuthScreen({
           </div>
         </section>
 
-        {/* Interactive Loan & Return Calculator (Screen 1) */}
-        <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        {/* Institutional Term-Sheet Calculator */}
+        <section className="rounded-2xl border border-[#E2E6E3] bg-white overflow-hidden">
+          <div className="border-b border-[#E2E6E3] px-7 py-5 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-950">
-                Interactive Loan & Return Calculator
+              <h2 className="font-display text-xl font-semibold text-[#0B1F18]">
+                Interactive Credit & Yield Term Sheet
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Anchored to 6-Month KIBOR ({kibor.ratePct.toFixed(2)}% p.a., SBP fixing {kibor.fixingDate}). Default illustrates the Rs300,000 Grade B worked example.
+              <p className="text-xs text-[#66756E] mt-0.5">
+                Anchored to 6-Month KIBOR ({kibor.ratePct.toFixed(2)}% p.a., SBP fixing {kibor.fixingDate}). Default mirrors the Rs300,000 Grade B illustration.
               </p>
             </div>
-            <div className="inline-flex rounded-lg bg-slate-100 p-1" role="group" aria-label="Select risk grade">
+            <div className="inline-flex rounded-lg bg-[#F1F3F1] p-1" role="group" aria-label="Select risk grade">
               {(['A', 'B', 'C'] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setCalcGrade(g)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     calcGrade === g
-                      ? 'bg-white text-[#144D38] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-950'
+                      ? 'bg-[#0D3B2B] text-white'
+                      : 'text-[#3F4D47] hover:text-[#0B1F18]'
                   }`}
                 >
-                  Grade {g} ({(kibor.ratePct + GRADE_POLICIES[g].spreadPct).toFixed(0)}%)
+                  Grade {g} · {(kibor.ratePct + GRADE_POLICIES[g].spreadPct).toFixed(0)}%
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-            {/* Sliders */}
-            <div className="lg:col-span-5 p-6 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E6E3]">
+            {/* Left Controls */}
+            <div className="lg:col-span-5 p-7 space-y-6">
               <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <label htmlFor="calc-amount" className="font-medium text-slate-700">
-                    Loan Amount (PKR)
+                <div className="flex items-center justify-between text-xs mb-2">
+                  <label htmlFor="calc-amount" className="font-semibold text-[#0B1F18]">
+                    Facility Principal (PKR)
                   </label>
-                  <span className="font-mono text-base font-semibold tabular-nums text-[#144D38]">
+                  <span className="font-mono text-base font-semibold tabular-nums text-[#0D3B2B]">
                     {formatPKR(calcAmount)}
                   </span>
                 </div>
@@ -481,7 +513,7 @@ export function AuthScreen({
                   onChange={(e) => setCalcAmount(Number(e.target.value))}
                   className="w-full cursor-pointer"
                 />
-                <div className="flex justify-between font-mono text-[11px] text-slate-400 mt-1">
+                <div className="flex justify-between font-mono text-[11px] text-[#66756E] mt-1.5">
                   <span>Rs50k</span>
                   <span>Rs300k</span>
                   <span>Rs500k</span>
@@ -490,11 +522,11 @@ export function AuthScreen({
               </div>
 
               <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <label htmlFor="calc-tenure" className="font-medium text-slate-700">
+                <div className="flex items-center justify-between text-xs mb-2">
+                  <label htmlFor="calc-tenure" className="font-semibold text-[#0B1F18]">
                     Repayment Tenure
                   </label>
-                  <span className="font-mono text-base font-semibold tabular-nums text-slate-950">
+                  <span className="font-mono text-base font-semibold tabular-nums text-[#0B1F18]">
                     {calcTenure} months
                   </span>
                 </div>
@@ -508,7 +540,7 @@ export function AuthScreen({
                   onChange={(e) => setCalcTenure(Number(e.target.value))}
                   className="w-full cursor-pointer"
                 />
-                <div className="flex justify-between font-mono text-[11px] text-slate-400 mt-1">
+                <div className="flex justify-between font-mono text-[11px] text-[#66756E] mt-1.5">
                   <span>3m</span>
                   <span>6m</span>
                   <span>12m</span>
@@ -517,94 +549,85 @@ export function AuthScreen({
                 </div>
               </div>
 
-              <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-slate-200">
-                <p>
-                  Borrower Rate:{' '}
-                  <strong className="font-mono tabular-nums text-slate-950">
-                    {kibor.ratePct.toFixed(2)}% + {calc.spreadPct.toFixed(2)}% = {calc.grossAprPct.toFixed(2)}% p.a.
-                  </strong>
+              {/* Visual Rupee Flow Split Bar */}
+              <div className="pt-4 border-t border-[#E2E6E3] space-y-2.5">
+                <p className="text-[11px] font-semibold text-[#3F4D47]">
+                  Total Repayment Allocation ({formatPKR(calc.totalRepayablePKR)})
                 </p>
-                <p>
-                  One-time Origination Fee ({calc.originationFeePct}%):{' '}
-                  <strong className="font-mono tabular-nums text-slate-950">{formatPKR(calc.originationFeePKR)}</strong>
-                </p>
-                <p>
-                  Lender Servicing Fee ({kibor.servicingFeePct.toFixed(1)}% p.a.):{' '}
-                  <strong className="font-mono tabular-nums text-slate-950">{formatPKR(calc.lenderServicingFeePKR)}</strong>
-                </p>
+                <div className="h-2.5 w-full rounded-sm overflow-hidden flex bg-[#ECEFED]">
+                  <div className="bg-[#0D3B2B]" style={{ width: `${principalSharePct}%` }} title="Principal repaid to lenders" />
+                  <div className="bg-[#B08D45]" style={{ width: `${lenderInterestSharePct}%` }} title="Net profit paid to lenders" />
+                  <div className="bg-[#94A39B]" style={{ width: `${servicingSharePct}%` }} title="2.0% p.a. platform servicing fee" />
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#66756E]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-[1px] bg-[#0D3B2B]" />
+                    Principal {principalSharePct.toFixed(0)}%
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-[1px] bg-[#B08D45]" />
+                    Lender Yield {lenderInterestSharePct.toFixed(1)}%
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-[1px] bg-[#94A39B]" />
+                    Fee {servicingSharePct.toFixed(1)}%
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Dual Borrower & Lender Live Results */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-              <div className="p-6 space-y-4">
-                <p className="text-xs font-medium text-slate-500">Borrower Repayment View</p>
+            {/* Right Dual Summary */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E6E3]">
+              <div className="p-7 space-y-5">
+                <p className="text-xs font-semibold text-[#66756E]">Borrower Obligation</p>
                 <div>
-                  <p className="text-xs text-slate-500">Monthly Installment</p>
-                  <p
-                    data-testid="calc-borrower-emi"
-                    className="mt-1 font-mono text-3xl font-semibold tabular-nums text-slate-950"
-                  >
+                  <p className="text-xs text-[#66756E]">Equal Monthly Installment</p>
+                  <p data-testid="calc-borrower-emi" className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#0B1F18]">
                     {formatPKR(calc.monthlyInstallmentPKR)}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    {calcTenure} equal reducing-balance installments
+                  <p className="text-[11px] text-[#66756E] mt-1 font-mono tabular-nums">
+                    {kibor.ratePct.toFixed(2)}% + {calc.spreadPct.toFixed(2)}% = {calc.grossAprPct.toFixed(2)}% p.a.
                   </p>
                 </div>
-                <dl className="space-y-2 border-t border-slate-200 pt-3 text-xs">
+                <dl className="space-y-2.5 border-t border-[#E2E6E3] pt-4 text-xs">
                   <div className="flex justify-between">
-                    <dt className="text-slate-600">Net Cash Disbursed</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-slate-900">
-                      {formatPKR(calc.netDisbursedPKR)}
-                    </dd>
+                    <dt className="text-[#66756E]">Origination Fee ({calc.originationFeePct}%)</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-[#0B1F18]">{formatPKR(calc.originationFeePKR)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-600">Gross Interest / Profit</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-slate-900">
-                      {formatPKR(calc.totalGrossInterestPKR)}
-                    </dd>
+                    <dt className="text-[#66756E]">Net Cash Disbursed</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-[#0B1F18]">{formatPKR(calc.netDisbursedPKR)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-600">Total Repayment</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-slate-950">
-                      {formatPKR(calc.totalRepayablePKR)}
-                    </dd>
+                    <dt className="text-[#66756E]">Gross Markup / Profit</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-[#0B1F18]">{formatPKR(calc.totalGrossInterestPKR)}</dd>
                   </div>
                 </dl>
               </div>
 
-              <div className="p-6 space-y-4 bg-emerald-50/35">
-                <p className="text-xs font-medium text-[#144D38]">Fractional Lender Pool View</p>
+              <div className="p-7 space-y-5 bg-[#0D3B2B]/[0.025]">
+                <p className="text-xs font-semibold text-[#0D3B2B]">Fractional Lender Pool</p>
                 <div>
-                  <p className="text-xs text-slate-600">Net Monthly Payout (Pool)</p>
-                  <p
-                    data-testid="calc-lender-payout"
-                    className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#144D38]"
-                  >
+                  <p className="text-xs text-[#3F4D47]">Net Monthly Payout (Pool)</p>
+                  <p data-testid="calc-lender-payout" className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#0D3B2B]">
                     {formatPKR(calc.monthlyLenderPayoutPKR)}
                   </p>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    {calc.netLenderYieldPct.toFixed(2)}% p.a. net yield (after {kibor.servicingFeePct.toFixed(1)}% fee)
+                  <p className="text-[11px] text-[#3F4D47] mt-1 font-mono tabular-nums">
+                    {calc.netLenderYieldPct.toFixed(2)}% net p.a. (after {kibor.servicingFeePct.toFixed(1)}% fee)
                   </p>
                 </div>
-                <dl className="space-y-2 border-t border-emerald-200/70 pt-3 text-xs">
+                <dl className="space-y-2.5 border-t border-[#DCE3DE] pt-4 text-xs">
                   <div className="flex justify-between">
-                    <dt className="text-slate-600">Net Interest to Lenders</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-[#144D38]">
-                      +{formatPKR(calc.netInterestToLendersPKR)}
-                    </dd>
+                    <dt className="text-[#3F4D47]">Net Interest to Lenders</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-[#0D3B2B]">+{formatPKR(calc.netInterestToLendersPKR)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-600">Shield-Lock Reserve Add</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-slate-900">
-                      {formatPKR(calc.reserveContributionPKR)}
-                    </dd>
+                    <dt className="text-[#3F4D47]">Servicing Fee (2.0% p.a.)</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-[#0B1F18]">{formatPKR(calc.lenderServicingFeePKR)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-600">Per Rs10,000 Slice Profit</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-[#144D38]">
-                      +{formatPKR(Math.round((calc.netInterestToLendersPKR / calcAmount) * 10_000))}
-                    </dd>
+                    <dt className="text-[#3F4D47]">Shield-Lock Reserve Add</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-[#0B1F18]">{formatPKR(calc.reserveContributionPKR)}</dd>
                   </div>
                 </dl>
               </div>
@@ -612,25 +635,18 @@ export function AuthScreen({
           </div>
         </section>
 
-        {/* Quiet Footer */}
-        <footer className="border-t border-slate-200 pt-6 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-          <p>
-            Zariya Peer-to-Peer Credit Marketplace · Aligned with SECP S.R.O. 2121(I)/2025 & Circular 26 of 2026
-          </p>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => onJumpToView('admin')}
-              className="hover:text-slate-900 transition-colors"
-            >
-              Regulatory & Unit Economics
+        {/* Quiet Institutional Footer */}
+        <footer className="border-t border-[#E2E6E3] pt-7 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#66756E]">
+          <div className="flex items-center gap-3">
+            <ZariyaLogo variant="light" size="sm" showWordmark={false} />
+            <p>Zariya Peer-to-Peer Credit Marketplace · SECP S.R.O. 2121(I)/2025 & Circular 26 of 2026</p>
+          </div>
+          <div className="flex items-center gap-5">
+            <button type="button" onClick={() => onJumpToView('admin')} className="hover:text-[#0B1F18] transition-colors">
+              Governance & Unit Economics
             </button>
-            <button
-              type="button"
-              onClick={() => onJumpToView('streamlit')}
-              className="hover:text-slate-900 transition-colors"
-            >
-              Python Streamlit Export
+            <button type="button" onClick={() => onJumpToView('streamlit')} className="hover:text-[#0B1F18] transition-colors">
+              Python Streamlit Code
             </button>
           </div>
         </footer>
@@ -639,33 +655,40 @@ export function AuthScreen({
       {/* Sign In / Sign Up Modal */}
       {authModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061812]/60 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="auth-modal-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 id="auth-modal-title" className="font-display text-lg font-bold text-slate-950">
-                {mode === 'login' ? 'Sign in to Zariya' : 'Create Zariya Account'}
-              </h2>
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE2DE] bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between bg-[#09261C] text-white px-6 py-4">
+              <ZariyaLogo variant="dark" size="sm" />
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(false)}
                 aria-label="Close sign in dialog"
-                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"
+                className="rounded-md p-1.5 text-emerald-100 hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-6 space-y-5">
-              <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1">
+              <div>
+                <h2 id="auth-modal-title" className="font-display text-xl font-semibold text-[#0B1F18]">
+                  {mode === 'login' ? 'Sign in to your account' : 'Open a Zariya account'}
+                </h2>
+                <p className="text-xs text-[#66756E] mt-0.5">
+                  CNIC-verified access for borrowers, lenders, and risk operations.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 rounded-lg bg-[#F1F3F1] p-1">
                 <button
                   type="button"
                   onClick={() => setMode('login')}
                   className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
-                    mode === 'login' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600'
+                    mode === 'login' ? 'bg-white text-[#0B1F18] shadow-xs' : 'text-[#66756E]'
                   }`}
                 >
                   Log In
@@ -674,7 +697,7 @@ export function AuthScreen({
                   type="button"
                   onClick={() => setMode('signup')}
                   className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
-                    mode === 'signup' ? 'bg-white text-slate-950 shadow-xs' : 'text-slate-600'
+                    mode === 'signup' ? 'bg-white text-[#0B1F18] shadow-xs' : 'text-[#66756E]'
                   }`}
                 >
                   Sign Up
@@ -684,7 +707,7 @@ export function AuthScreen({
               {mode === 'login' ? (
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
-                    <label htmlFor="modal-email" className="block text-xs font-medium text-slate-700">
+                    <label htmlFor="modal-email" className="block text-xs font-medium text-[#3F4D47]">
                       Email address
                     </label>
                     <input
@@ -692,11 +715,11 @@ export function AuthScreen({
                       type="email"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#144D38] focus:outline-none focus:ring-2 focus:ring-emerald-800/15"
+                      className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3.5 py-2 text-sm focus:border-[#0D3B2B] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label htmlFor="modal-password" className="block text-xs font-medium text-slate-700">
+                    <label htmlFor="modal-password" className="block text-xs font-medium text-[#3F4D47]">
                       Password
                     </label>
                     <input
@@ -704,23 +727,23 @@ export function AuthScreen({
                       type="password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#144D38] focus:outline-none focus:ring-2 focus:ring-emerald-800/15"
+                      className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3.5 py-2 text-sm focus:border-[#0D3B2B] focus:outline-none"
                     />
                   </div>
                   {loginError && (
-                    <p role="alert" className="text-xs font-medium text-red-700">
+                    <p role="alert" className="text-xs font-medium text-[#9E2A2B]">
                       {loginError}
                     </p>
                   )}
                   <button
                     type="submit"
-                    className="w-full rounded-lg bg-[#144D38] py-2.5 text-sm font-semibold text-white hover:bg-[#0F3C2B]"
+                    className="w-full rounded-lg bg-[#0D3B2B] py-2.5 text-sm font-semibold text-white hover:bg-[#09261C] transition-colors"
                   >
-                    Log In
+                    Sign In
                   </button>
 
-                  <div className="border-t border-slate-200 pt-4 space-y-2">
-                    <p className="text-[11px] font-medium text-slate-500">Quick demo access</p>
+                  <div className="border-t border-[#E2E6E3] pt-4 space-y-2">
+                    <p className="text-[11px] font-medium text-[#66756E]">Instant demo access</p>
                     <div className="grid grid-cols-3 gap-2">
                       {users.slice(0, 3).map((u) => (
                         <button
@@ -730,10 +753,10 @@ export function AuthScreen({
                             setAuthModalOpen(false);
                             onLogin(u, selectedTrack);
                           }}
-                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-[11px] hover:border-[#144D38] transition-colors"
+                          className="rounded-lg border border-[#E2E6E3] bg-[#F6F7F5] px-2.5 py-2 text-left text-[11px] hover:border-[#0D3B2B] transition-colors"
                         >
-                          <p className="font-semibold text-slate-900 capitalize">{u.role}</p>
-                          <p className="text-slate-500 truncate">{u.fullName.split(' ')[0]}</p>
+                          <p className="font-semibold text-[#0B1F18] capitalize">{u.role}</p>
+                          <p className="text-[#66756E] truncate">{u.fullName.split(' ')[0]}</p>
                         </button>
                       ))}
                     </div>
@@ -749,11 +772,11 @@ export function AuthScreen({
                         onClick={() => setRole(r)}
                         className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${
                           role === r
-                            ? 'border-[#144D38] bg-emerald-50/70 text-[#144D38]'
-                            : 'border-slate-200 text-slate-600'
+                            ? 'border-[#0D3B2B] bg-[#0D3B2B]/[0.05] text-[#0D3B2B]'
+                            : 'border-[#E2E6E3] text-[#66756E]'
                         }`}
                       >
-                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#B08D45]" />
                         {r === 'borrower' ? 'Borrower' : 'Lender'}
                       </button>
                     ))}
@@ -764,12 +787,12 @@ export function AuthScreen({
                       placeholder="Full Name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
                     />
                     <select
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
                     >
                       {PAKISTAN_CITIES.map((c) => (
                         <option key={c} value={c}>
@@ -783,30 +806,30 @@ export function AuthScreen({
                     placeholder="Email address"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
                   />
                   <input
                     type="text"
                     placeholder="CNIC (XXXXX-XXXXXXX-X)"
                     value={cnic}
                     onChange={(e) => setCnic(formatCNICInput(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm"
+                    className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 font-mono text-sm"
                   />
                   <input
                     type="password"
                     placeholder="Password (min 6 chars)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
                   />
                   {signupError && (
-                    <p role="alert" className="text-xs font-medium text-red-700">
+                    <p role="alert" className="text-xs font-medium text-[#9E2A2B]">
                       {signupError}
                     </p>
                   )}
                   <button
                     type="submit"
-                    className="w-full rounded-lg bg-[#144D38] py-2.5 text-sm font-semibold text-white hover:bg-[#0F3C2B]"
+                    className="w-full rounded-lg bg-[#0D3B2B] py-2.5 text-sm font-semibold text-white hover:bg-[#09261C]"
                   >
                     Create Account
                   </button>
