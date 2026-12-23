@@ -792,6 +792,38 @@ table.zy-table tr.total td { background: var(--mineral); color: var(--emerald); 
 .zy-trust-t { font-size: 0.78rem; font-weight: 700; color: var(--ink); }
 .zy-trust-d { font-size: 0.7rem; color: var(--ink-muted); margin-top: 0.15rem; }
 
+/* Target Audience 5-Category Grid */
+.zy-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.4rem;
+}
+.zy-cat-card {
+  background: #FFFFFF;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  padding: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.zy-cat-card.dark {
+  background: var(--emerald-deep);
+  border-color: var(--emerald-deep);
+  color: #FFFFFF;
+}
+.zy-cat-k { font-family: 'IBM Plex Mono', monospace; font-size: 0.64rem; font-weight: 600; color: var(--brass); }
+.zy-cat-t { font-size: 0.85rem; font-weight: 700; color: var(--ink); margin-top: 0.2rem; line-height: 1.25; }
+.zy-cat-d { font-size: 0.7rem; color: var(--ink-muted); margin-top: 0.3rem; line-height: 1.42; }
+.zy-cat-foot { border-top: 1px solid var(--hairline); padding-top: 0.55rem; display: flex; flex-direction: column; gap: 0.18rem; }
+.zy-cat-r { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 600; color: var(--emerald); }
+.zy-cat-m { font-size: 0.67rem; color: var(--ink-sec); }
+
+@media (max-width: 1100px) {
+  .zy-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
   .zy-kpi-grid, .zy-card-body-grid, .zy-step-grid, .zy-trust-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -872,6 +904,45 @@ def view_landing_calc(kibor: float, lang: str) -> None:
 <div class="zy-trust-cell"><div class="zy-trust-t">SBP Raast &amp; eCIB</div><div class="zy-trust-d">Instant settlement &amp; live CIR</div></div>
 <div class="zy-trust-cell"><div class="zy-trust-t">Shield-Lock Safeguard</div><div class="zy-trust-d">Zero real-estate collateral required</div></div>
 <div class="zy-trust-cell"><div class="zy-trust-t">Bilingual KFS &amp; 24h Cool-Off</div><div class="zy-trust-d">Circular No. 12/2024 &amp; 26/2026</div></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:0.5rem;margin:0.4rem 0 0.7rem 0;">
+<div>
+<div class="zy-eyebrow">Target Audience · Five Core Segments</div>
+<div class="zy-serif" style="font-size:1.35rem;font-weight:600;color:#0B1F18;">Who Zariya Is Built For</div>
+</div>
+<div style="font-size:0.74rem;color:#66756E;">Launch hubs: Lahore · Karachi · Islamabad/Rawalpindi · Faisalabad · Sialkot</div>
+</div>
+<div class="zy-cat-grid">
+<div class="zy-cat-card">
+<div class="zy-cat-k">01 · Borrower</div>
+<div class="zy-cat-t">Salaried Individuals</div>
+<div class="zy-cat-d">Private/public employees earning Rs80k–180k/mo with 6+ months tenure seeking personal, medical, or family loans.</div>
+<div class="zy-cat-foot"><span class="zy-cat-r">Rs100,000 – Rs400,000</span><span class="zy-cat-m">Direct Raast Account</span></div>
+</div>
+<div class="zy-cat-card">
+<div class="zy-cat-k">02 · Borrower</div>
+<div class="zy-cat-t">University Students</div>
+<div class="zy-cat-d">HEC-recognized university students with a verified guardian co-signer funding tuition, certifications, or laptops.</div>
+<div class="zy-cat-foot"><span class="zy-cat-r">Rs50,000 – Rs150,000</span><span class="zy-cat-m">University Treasurer Escrow</span></div>
+</div>
+<div class="zy-cat-card">
+<div class="zy-cat-k">03 · Borrower</div>
+<div class="zy-cat-t">Small Businesses (MSMEs)</div>
+<div class="zy-cat-d">Retailers, wholesalers, clinics &amp; workshops with 1+ yr bank/POS inflows financing inventory or working capital.</div>
+<div class="zy-cat-foot"><span class="zy-cat-r">Rs250,000 – Rs800,000</span><span class="zy-cat-m">Direct-to-Supplier Escrow</span></div>
+</div>
+<div class="zy-cat-card">
+<div class="zy-cat-k">04 · Borrower</div>
+<div class="zy-cat-t">Early-Stage Startups</div>
+<div class="zy-cat-d">Registered tech/commerce ventures with verified B2B contracts needing milestone capital without property deeds.</div>
+<div class="zy-cat-foot"><span class="zy-cat-r">Rs300,000 – Rs1,000,000</span><span class="zy-cat-m">Milestone Supplier Escrow</span></div>
+</div>
+<div class="zy-cat-card dark">
+<div class="zy-cat-k" style="color:#D2B470;">05 · Investor</div>
+<div class="zy-cat-t" style="color:#FFFFFF;">Individual Peer Lenders</div>
+<div class="zy-cat-d" style="color:rgba(255,255,255,0.78);">Retail savers, professionals &amp; small-ticket investors earning KIBOR-plus monthly cash returns across graded notes.</div>
+<div class="zy-cat-foot" style="border-top-color:rgba(255,255,255,0.16);"><span class="zy-cat-r" style="color:#D2B470;">From Rs5,000 / slice</span><span class="zy-cat-m" style="color:rgba(255,255,255,0.78);">{kibor+5.41-LENDER_SERVICING_FEE_PCT:.2f}%–{kibor+13.41-LENDER_SERVICING_FEE_PCT:.2f}% net p.a.</span></div>
+</div>
 </div>
 """)
 

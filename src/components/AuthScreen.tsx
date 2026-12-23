@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Briefcase,
   Building2,
+  Coins,
   GraduationCap,
   Rocket,
   ShieldCheck,
@@ -334,6 +335,122 @@ export function AuthScreen({
           <div className="px-4 last:pr-0 py-2">
             <p className="text-[11px] font-medium text-[#66756E]">Consumer Disclosure</p>
             <p className="mt-0.5 text-sm font-semibold text-[#0B1F18]">Bilingual KFS · 24h Cooling-Off</p>
+          </div>
+        </section>
+
+        {/* Target Audience Categories — Who Zariya Is Built For */}
+        <section aria-labelledby="audience-heading" className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#B08D45]">
+                Target Audience · Five Core Segments
+              </p>
+              <h2
+                id="audience-heading"
+                className={`mt-1 font-display text-2xl sm:text-[1.85rem] font-semibold tracking-tight text-[#0B1F18] ${
+                  isUr ? 'font-urdu text-right' : ''
+                }`}
+                dir={isUr ? 'rtl' : 'ltr'}
+              >
+                {isUr ? 'ذریعہ کن لوگوں کے لیے بنایا گیا ہے' : 'Who Zariya Is Built For'}
+              </h2>
+            </div>
+            <p className="text-xs text-[#66756E] max-w-md sm:text-right">
+              Launch hubs: Lahore · Karachi · Islamabad/Rawalpindi · Faisalabad · Sialkot
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-stretch">
+            {(['salaried', 'student', 'sme', 'startup'] as BorrowerTrack[]).map((trackKey, idx) => {
+              const spec = TRACK_SPECS[trackKey];
+              const Icon = TRACK_ICONS[trackKey];
+              const isSelected = selectedTrack === trackKey;
+              return (
+                <button
+                  key={trackKey}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTrack(trackKey);
+                    setCalcAmount(spec.defaultAmountPKR);
+                    setCalcTenure(spec.defaultTenureMonths);
+                    onJumpToView('borrower', trackKey);
+                  }}
+                  className={`group rounded-2xl border p-5 text-left flex flex-col justify-between gap-5 transition-all bg-white ${
+                    isSelected
+                      ? 'border-[#0D3B2B] ring-1 ring-[#0D3B2B]/15'
+                      : 'border-[#E2E6E3] hover:border-[#B08D45]'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[11px] font-semibold text-[#B08D45]">
+                        0{idx + 1} · Borrower
+                      </span>
+                      <Icon className="h-4 w-4 text-[#0D3B2B] shrink-0" />
+                    </div>
+                    <div>
+                      <h3 className="font-sans text-[15px] font-semibold text-[#0B1F18] leading-snug">
+                        {isUr ? spec.urduLabel : spec.label}
+                      </h3>
+                      <p className="mt-1.5 text-xs text-[#66756E] leading-relaxed">
+                        {spec.audience}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 border-t border-[#E2E6E3] pt-3.5">
+                    <p className="font-mono text-xs font-semibold tabular-nums text-[#0D3B2B]">
+                      {formatPKR(spec.minAmountPKR)} – {formatPKR(spec.maxAmountPKR)}
+                    </p>
+                    <p className="text-[11px] text-[#3F4D47] leading-snug">
+                      {spec.disbursementMode}
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D3B2B] group-hover:text-[#B08D45] transition-colors">
+                      Apply in track
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+
+            {/* Category 5: Individual Peer Lenders */}
+            <button
+              type="button"
+              onClick={() => onJumpToView('lender')}
+              className="group rounded-2xl border border-[#09261C] bg-[#09261C] p-5 text-left text-white flex flex-col justify-between gap-5 hover:border-[#B08D45] transition-all"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-semibold text-[#D2B470]">
+                    05 · Investor
+                  </span>
+                  <Coins className="h-4 w-4 text-[#D2B470] shrink-0" />
+                </div>
+                <div>
+                  <h3 className="font-sans text-[15px] font-semibold text-white leading-snug">
+                    {isUr ? 'انفرادی پیئر قرض دہندگان' : 'Individual Peer Lenders'}
+                  </h3>
+                  <p className="mt-1.5 text-xs text-white/75 leading-relaxed">
+                    Retail savers, professionals, and small-ticket investors earning direct KIBOR-plus monthly returns.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 border-t border-white/15 pt-3.5">
+                <p className="font-mono text-xs font-semibold tabular-nums text-[#D2B470]">
+                  From {formatPKR(MIN_LENDER_SLICE_PKR)} / slice
+                </p>
+                <p className="text-[11px] text-white/80 leading-snug font-mono tabular-nums">
+                  {(kibor.ratePct + GRADE_POLICIES.A.spreadPct - kibor.servicingFeePct).toFixed(2)}%–
+                  {(kibor.ratePct + GRADE_POLICIES.C.spreadPct - kibor.servicingFeePct).toFixed(2)}% net p.a.
+                </p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D2B470] group-hover:text-white transition-colors">
+                  Explore marketplace
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </button>
           </div>
         </section>
 
