@@ -19,6 +19,7 @@ import {
   LenderRiskTier,
   LoanListing,
   SecondaryNoteListing,
+  TRACK_SPECS,
   calculateLenderSliceReturn,
   formatPKR,
 } from './lib/p2pEngine';
@@ -42,7 +43,7 @@ import { ZariyaLogo } from './components/ZariyaLogo';
 
 type NavSection = 'borrower' | 'lender' | 'portfolio' | 'admin' | 'streamlit';
 
-const STORAGE_KEY = 'zariya_p2p_state_v3';
+const STORAGE_KEY = 'zariya_p2p_state_v4';
 
 interface PersistedState {
   users: AppUser[];
@@ -138,7 +139,11 @@ export default function App() {
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'ur' : 'en'));
 
   const handleLogin = (user: AppUser, initialTrack?: BorrowerTrack) => {
-    if (initialTrack) setSelectedBorrowerTrack(initialTrack);
+    if (initialTrack) {
+      setSelectedBorrowerTrack(initialTrack);
+    } else if (user.category && user.category !== 'investor' && user.category !== 'admin') {
+      setSelectedBorrowerTrack(user.category);
+    }
     setCurrentUserId(user.id);
     if (user.role === 'lender') setSection('lender');
     else if (user.role === 'admin') setSection('admin');
@@ -147,6 +152,9 @@ export default function App() {
 
   const handleRegister = (newUser: AppUser) => {
     setState((prev) => ({ ...prev, users: [...prev.users, newUser] }));
+    if (newUser.category && newUser.category !== 'investor' && newUser.category !== 'admin') {
+      setSelectedBorrowerTrack(newUser.category);
+    }
     setCurrentUserId(newUser.id);
     setSection(newUser.role === 'lender' ? 'lender' : 'borrower');
   };
@@ -455,8 +463,16 @@ export default function App() {
           <div className="space-y-2.5 px-0.5">
             <div>
               <p className="text-[13px] font-semibold text-white truncate">{currentUser.fullName}</p>
-              <p className="text-[11px] text-emerald-200/70 truncate capitalize">
-                {currentUser.role} · {currentUser.city}
+              <p className="font-mono text-[10.5px] text-[#E5CA88] truncate">{currentUser.email}</p>
+              <p className="text-[11px] text-emerald-200/70 truncate mt-0.5">
+                {currentUser.category === 'investor'
+                  ? 'Peer Lender'
+                  : currentUser.category === 'admin'
+                    ? 'Risk & Escrow Admin'
+                    : currentUser.category
+                      ? TRACK_SPECS[currentUser.category].shortLabel
+                      : currentUser.role}{' '}
+                · {currentUser.city}
               </p>
             </div>
             <div className="flex items-center gap-2">

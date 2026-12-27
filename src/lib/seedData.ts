@@ -1,5 +1,6 @@
 import {
   BorrowerActiveLoan,
+  BorrowerTrack,
   GRADE_POLICIES,
   KiborConfig,
   LenderInvestment,
@@ -9,16 +10,31 @@ import {
   UserRole,
 } from './p2pEngine';
 
+export type UserCategory = BorrowerTrack | 'investor' | 'admin';
+
 export interface AppUser {
   id: string;
   fullName: string;
-  email: string;
+  email: string; // e.g., Hafeez@zariya.pk
   cnic: string;
   city: string;
   role: UserRole;
+  category?: UserCategory;
   walletPKR: number;
   riskTier?: LenderRiskTier;
   password?: string;
+}
+
+export function suggestZariyaHandle(fullName: string): string {
+  const firstWord = fullName.trim().split(/\s+/)[0] ?? '';
+  const cleaned = firstWord.replace(/[^a-zA-Z0-9]/g, '');
+  if (!cleaned) return '';
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+}
+
+export function buildZariyaUsername(fullName: string): string {
+  const handle = suggestZariyaHandle(fullName);
+  return handle ? `${handle}@zariya.pk` : '';
 }
 
 export const PAKISTAN_CITIES = [
@@ -44,20 +60,22 @@ export const DEMO_USERS: AppUser[] = [
   {
     id: 'usr-borrower-1',
     fullName: 'Ayesha Siddiqui',
-    email: 'ayesha@zariya.pk',
+    email: 'Ayesha@zariya.pk',
     cnic: '35202-4819203-2',
     city: 'Lahore',
     role: 'borrower',
+    category: 'sme',
     walletPKR: 120_000,
     password: 'zariya123',
   },
   {
     id: 'usr-lender-1',
     fullName: 'Kamran Qureshi',
-    email: 'kamran@zariya.pk',
+    email: 'Kamran@zariya.pk',
     cnic: '42101-7391042-1',
     city: 'Karachi',
     role: 'lender',
+    category: 'investor',
     walletPKR: 450_000,
     riskTier: 'balanced',
     password: 'zariya123',
@@ -65,10 +83,11 @@ export const DEMO_USERS: AppUser[] = [
   {
     id: 'usr-admin-1',
     fullName: 'Zariya Risk & Escrow Desk',
-    email: 'admin@zariya.pk',
+    email: 'Admin@zariya.pk',
     cnic: '61101-2049182-5',
     city: 'Islamabad',
     role: 'admin',
+    category: 'admin',
     walletPKR: 0,
     password: 'zariya123',
   },

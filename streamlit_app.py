@@ -836,7 +836,21 @@ table.zy-table tr.total td { background: var(--mineral); color: var(--emerald); 
 # ---------------------------------------------------------------------------
 # Session State (Seeded identically to React App)
 # ---------------------------------------------------------------------------
+def suggest_zariya_handle(full_name: str) -> str:
+    first = full_name.strip().split()[0] if full_name.strip() else ""
+    cleaned = "".join(ch for ch in first if ch.isalnum())
+    return (cleaned[0].upper() + cleaned[1:].lower()) if cleaned else ""
+
+
 def init_state() -> None:
+    if "users" not in st.session_state:
+        st.session_state.users = [
+            {"name": "Ayesha Siddiqui", "email": "Ayesha@zariya.pk", "category": "Small Businesses (MSMEs)", "role": "borrower", "city": "Lahore", "cnic": "35202-4819203-2", "password": "zariya123", "wallet": 120_000},
+            {"name": "Kamran Qureshi", "email": "Kamran@zariya.pk", "category": "Individual Peer Lender", "role": "lender", "city": "Karachi", "cnic": "42101-7391042-1", "password": "zariya123", "wallet": 450_000},
+            {"name": "Zariya Risk Desk", "email": "Admin@zariya.pk", "category": "Risk & Escrow Admin", "role": "admin", "city": "Islamabad", "cnic": "61101-2049182-5", "password": "zariya123", "wallet": 0},
+        ]
+    if "active_user" not in st.session_state:
+        st.session_state.active_user = st.session_state.users[1]
     if "wallet_pkr" not in st.session_state:
         st.session_state.wallet_pkr = 450_000
     if "risk_tier" not in st.session_state:
@@ -1504,14 +1518,83 @@ def main() -> None:
             st.session_state.kibor_rate = DEFAULT_KIBOR_TENORS[tenor]
         kibor = st.number_input("Active KIBOR (% p.a.)", min_value=6.0, max_value=24.0, value=float(st.session_state.kibor_rate), step=0.01)
         st.session_state.kibor_rate = kibor
+        active_u = st.session_state.active_user
         st.divider()
         md_html(f"""
-<div style="font-size:0.72rem;color:rgba(233,239,234,0.72);line-height:1.5;">
-<div style="color:{BRASS_LIGHT};font-family:'IBM Plex Mono',monospace;font-size:0.64rem;letter-spacing:0.1em;text-transform:uppercase;">Escrow Account</div>
-<div style="font-family:'IBM Plex Mono',monospace;font-size:0.95rem;color:#FFFFFF;font-weight:600;margin-top:0.15rem;">{fmt_rs(st.session_state.wallet_pkr)}</div>
-<div style="margin-top:0.5rem;">SBP Fixing: {FIXING_DATE}<br>SECP S.R.O. 2121(I)/2025</div>
+<div style="font-size:0.72rem;color:rgba(233,239,234,0.8);line-height:1.45;">
+<div style="color:{BRASS_LIGHT};font-family:'IBM Plex Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;">Signed In Account</div>
+<div style="font-size:0.84rem;color:#FFFFFF;font-weight:700;margin-top:0.12rem;">{html.escape(active_u['name'])}</div>
+<div style="font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:{BRASS_LIGHT};">{html.escape(active_u['email'])}</div>
+<div style="font-size:0.68rem;color:rgba(233,239,234,0.7);margin-top:0.1rem;">{html.escape(active_u['category'])} · {html.escape(active_u['city'])}</div>
+<div style="color:{BRASS_LIGHT};font-family:'IBM Plex Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;margin-top:0.55rem;">Escrow Balance</div>
+<div style="font-family:'IBM Plex Mono',monospace;font-size:0.95rem;color:#FFFFFF;font-weight:600;">{fmt_rs(st.session_state.wallet_pkr)}</div>
 </div>
 """)
+        with st.expander("Login / Sign Up (@zariya.pk)"):
+            auth_mode = st.radio("Mode", ["Log In", "Sign Up"], horizontal=True, key="sb_auth_mode")
+            if auth_mode == "Log In":
+                u_in = st.text_input("Zariya Username", value="Ayesha@zariya.pk", placeholder="Hafeez@zariya.pk", key="sb_login_id")
+                p_in = st.text_input("Password", value="zariya123", type="password", key="sb_login_pw")
+                if st.button("Sign In", key="sb_login_btn", use_container_width=True):
+                    norm = u_in.strip().lower()
+                    if norm and "@" not in norm:
+                        norm = f"{norm}@zariya.pk"
+                    match = next((u for u in st.session_state.users if u["email"].lower() == norm and u["password"] == p_in), None)
+                    if match:
+                        st.session_state.active_user = match
+                        st.session_state.wallet_pkr = match["wallet"]
+                        st.success(f"Welcome back, {match['email']}")
+                        st.rerun()
+                    else:
+                        st.error("Invalid @zariya.pk username or password.")
+            else:
+                new_name = st.text_input("Full Name", placeholder="Hafeez Ul Rehman", key="sb_reg_name")
+                suggested = suggest_zariya_handle(new_name) or "Hafeez"
+                handle = st.text_input("Username Handle (before @zariya.pk)", value=suggested, key="sb_reg_handle")
+                clean_handle = "".join(ch for ch in handle.split("@")[0] if ch.isalnum() or ch in "._-")
+                preview_email = f"{clean_handle}@zariya.pk" if clean_handle else "YourName@zariya.pk"
+                st.caption(f"Your ID: **{preview_email}**")
+                cat_choice = st.selectbox(
+                    "Select Your Category",
+                    [
+                        "Salaried Individuals",
+                        "University Students",
+                        "Small Businesses (MSMEs)",
+                        "Early-Stage Startups",
+                        "Individual Peer Lender",
+                    ],
+                    key="sb_reg_cat",
+                )
+                new_city = st.selectbox("City", ["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad", "Sialkot"], key="sb_reg_city")
+                new_cnic = st.text_input("CNIC (XXXXX-XXXXXXX-X)", placeholder="35202-4819203-1", key="sb_reg_cnic")
+                new_pw = st.text_input("Password (min 6 chars)", type="password", key="sb_reg_pw")
+                if st.button("Create @zariya.pk Account", key="sb_reg_btn", use_container_width=True):
+                    final_email = f"{clean_handle}@zariya.pk"
+                    if len(new_name.strip()) < 2 or len(clean_handle) < 2:
+                        st.error("Enter your name and a valid username handle.")
+                    elif len(new_pw) < 6:
+                        st.error("Password must be at least 6 characters.")
+                    elif any(u["email"].lower() == final_email.lower() for u in st.session_state.users):
+                        st.error(f"{final_email} already exists. Try {clean_handle}2@zariya.pk.")
+                    else:
+                        role = "lender" if cat_choice == "Individual Peer Lender" else "borrower"
+                        starter_wallet = 350_000 if role == "lender" else 100_000
+                        new_user = {
+                            "name": new_name.strip(),
+                            "email": final_email,
+                            "category": cat_choice,
+                            "role": role,
+                            "city": new_city,
+                            "cnic": new_cnic.strip() or "35202-0000000-1",
+                            "password": new_pw,
+                            "wallet": starter_wallet,
+                        }
+                        st.session_state.users.append(new_user)
+                        st.session_state.active_user = new_user
+                        st.session_state.wallet_pkr = starter_wallet
+                        st.success(f"Account created: {final_email}")
+                        st.rerun()
+        st.caption(f"SBP Fixing: {FIXING_DATE} · SECP S.R.O. 2121(I)/2025")
 
     # Live Banking KIBOR Top Ribbon
     md_html(f"""

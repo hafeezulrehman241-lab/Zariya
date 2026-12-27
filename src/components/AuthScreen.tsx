@@ -24,7 +24,7 @@ import {
   validateCNIC,
 } from '../lib/p2pEngine';
 import { Language, UI_COPY } from '../lib/i18n';
-import { AppUser, PAKISTAN_CITIES } from '../lib/seedData';
+import { AppUser, PAKISTAN_CITIES, UserCategory, suggestZariyaHandle } from '../lib/seedData';
 import { ZariyaLogo } from './ZariyaLogo';
 
 const HERO_PANEL_IMAGE = '/src/assets/images/zariya_architecture_panel_1796573766107.jpg';
@@ -67,15 +67,16 @@ export function AuthScreen({
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [loginEmail, setLoginEmail] = useState('ayesha@zariya.pk');
+  const [loginEmail, setLoginEmail] = useState('Ayesha@zariya.pk');
   const [loginPassword, setLoginPassword] = useState('zariya123');
   const [loginError, setLoginError] = useState('');
 
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [usernameHandle, setUsernameHandle] = useState('');
+  const [handleEditedManually, setHandleEditedManually] = useState(false);
   const [cnic, setCnic] = useState('');
   const [city, setCity] = useState<string>('Lahore');
-  const [role, setRole] = useState<UserRole>('borrower');
+  const [selectedCategory, setSelectedCategory] = useState<Exclude<UserCategory, 'admin'>>('sme');
   const [password, setPassword] = useState('');
   const [signupError, setSignupError] = useState('');
 
@@ -90,33 +91,51 @@ export function AuthScreen({
   const lenderInterestSharePct = (calc.netInterestToLendersPKR / Math.max(1, calc.totalRepayablePKR)) * 100;
   const servicingSharePct = (calc.lenderServicingFeePKR / Math.max(1, calc.totalRepayablePKR)) * 100;
 
+  const resolvedHandle = usernameHandle.replace(/[^a-zA-Z0-9._-]/g, '');
+  const resolvedZariyaEmail = resolvedHandle ? `${resolvedHandle}@zariya.pk` : '';
+
+  const handleFullNameChange = (value: string) => {
+    setFullName(value);
+    if (!handleEditedManually) {
+      setUsernameHandle(suggestZariyaHandle(value));
+    }
+  };
+
+  const openAuthModal = (nextMode: 'login' | 'signup', defaultCat?: Exclude<UserCategory, 'admin'>) => {
+    setMode(nextMode);
+    setLoginError('');
+    setSignupError('');
+    if (defaultCat) setSelectedCategory(defaultCat);
+    setAuthModalOpen(true);
+  };
+
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    const normalized = loginEmail.trim().toLowerCase();
+    const raw = loginEmail.trim();
+    const normalized = raw.includes('@') ? raw.toLowerCase() : `${raw.toLowerCase()}@zariya.pk`;
     const found = users.find(
       (u) => u.email.toLowerCase() === normalized && (u.password ?? 'zariya123') === loginPassword
     );
     if (!found) {
       setLoginError(
-        'Credentials not found. Try ayesha@zariya.pk, kamran@zariya.pk, or admin@zariya.pk (password: zariya123).'
+        'Username or password not found. Try Ayesha@zariya.pk, Kamran@zariya.pk, or Admin@zariya.pk (password: zariya123), or create a new account.'
       );
       return;
     }
     setAuthModalOpen(false);
-    onLogin(found, selectedTrack);
+    onLogin(found, found.category && found.category !== 'investor' && found.category !== 'admin' ? found.category : selectedTrack);
   };
 
   const handleSignupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSignupError('');
     if (fullName.trim().length < 2) {
-      setSignupError('Enter your full legal name as printed on your CNIC.');
+      setSignupError('Enter your full name to generate your @zariya.pk username.');
       return;
     }
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setSignupError('Enter a valid email address.');
+    if (resolvedHandle.length < 2) {
+      setSignupError('Enter at least 2 letters or numbers for your @zariya.pk username.');
       return;
     }
     if (!validateCNIC(cnic)) {
@@ -127,20 +146,23 @@ export function AuthScreen({
       setSignupError('Password must be at least 6 characters.');
       return;
     }
-    if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-      setSignupError('An account with this email already exists.');
+    const finalEmail = `${resolvedHandle}@zariya.pk`;
+    if (users.some((u) => u.email.toLowerCase() === finalEmail.toLowerCase())) {
+      setSignupError(`${finalEmail} is already registered. Customize the username (e.g., ${resolvedHandle}2@zariya.pk).`);
       return;
     }
 
+    const derivedRole: UserRole = selectedCategory === 'investor' ? 'lender' : 'borrower';
     const newUser: AppUser = {
       id: `usr-${Date.now()}`,
       fullName: fullName.trim(),
-      email: normalizedEmail,
+      email: finalEmail,
       cnic: cnic.trim(),
       city,
-      role,
-      walletPKR: role === 'lender' ? 350_000 : 100_000,
-      riskTier: role === 'lender' ? 'balanced' : undefined,
+      role: derivedRole,
+      category: selectedCategory,
+      walletPKR: derivedRole === 'lender' ? 350_000 : 100_000,
+      riskTier: derivedRole === 'lender' ? 'balanced' : undefined,
       password,
     };
     setAuthModalOpen(false);
@@ -195,13 +217,22 @@ export function AuthScreen({
             </button>
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setAuthModalOpen(true)}
-            className="rounded-lg bg-[#0D3B2B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#09261C] transition-colors whitespace-nowrap shrink-0"
-          >
-            Sign In
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAuthModal('signup', selectedTrack)}
+              className="rounded-lg border border-[#C9D3CD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0B1F18] hover:border-[#0D3B2B] transition-colors whitespace-nowrap shrink-0"
+            >
+              Sign Up
+            </button>
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="rounded-lg bg-[#0D3B2B] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#09261C] transition-colors whitespace-nowrap shrink-0"
+            >
+              Sign In
+            </button>
+          </div>
         </div>
       </header>
 
@@ -790,20 +821,26 @@ export function AuthScreen({
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
               <div>
                 <h2 id="auth-modal-title" className="font-display text-xl font-semibold text-[#0B1F18]">
-                  {mode === 'login' ? 'Sign in to your account' : 'Open a Zariya account'}
+                  {mode === 'login' ? 'Sign in with your @zariya.pk ID' : 'Create your @zariya.pk account'}
                 </h2>
                 <p className="text-xs text-[#66756E] mt-0.5">
-                  CNIC-verified access for borrowers, lenders, and risk operations.
+                  {mode === 'login'
+                    ? 'Enter your Zariya username (e.g., Hafeez@zariya.pk) and password.'
+                    : 'Choose your category and claim your personalized Name@zariya.pk username.'}
                 </p>
               </div>
 
               <div className="grid grid-cols-2 rounded-lg bg-[#F1F3F1] p-1">
                 <button
                   type="button"
-                  onClick={() => setMode('login')}
+                  onClick={() => {
+                    setMode('login');
+                    setLoginError('');
+                    setSignupError('');
+                  }}
                   className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
                     mode === 'login' ? 'bg-white text-[#0B1F18] shadow-xs' : 'text-[#66756E]'
                   }`}
@@ -812,12 +849,16 @@ export function AuthScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMode('signup')}
+                  onClick={() => {
+                    setMode('signup');
+                    setLoginError('');
+                    setSignupError('');
+                  }}
                   className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
                     mode === 'signup' ? 'bg-white text-[#0B1F18] shadow-xs' : 'text-[#66756E]'
                   }`}
                 >
-                  Sign Up
+                  Sign Up (New User)
                 </button>
               </div>
 
@@ -825,14 +866,15 @@ export function AuthScreen({
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
                     <label htmlFor="modal-email" className="block text-xs font-medium text-[#3F4D47]">
-                      Email address
+                      Zariya Username
                     </label>
                     <input
                       id="modal-email"
-                      type="email"
+                      type="text"
+                      placeholder="Hafeez@zariya.pk"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3.5 py-2 text-sm focus:border-[#0D3B2B] focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3.5 py-2 font-mono text-sm focus:border-[#0D3B2B] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -859,8 +901,19 @@ export function AuthScreen({
                     Sign In
                   </button>
 
+                  <p className="text-center text-xs text-[#66756E]">
+                    New to Zariya?{' '}
+                    <button
+                      type="button"
+                      onClick={() => setMode('signup')}
+                      className="font-semibold text-[#0D3B2B] hover:text-[#B08D45] underline-offset-2 hover:underline"
+                    >
+                      Create your Name@zariya.pk account
+                    </button>
+                  </p>
+
                   <div className="border-t border-[#E2E6E3] pt-4 space-y-2">
-                    <p className="text-[11px] font-medium text-[#66756E]">Instant demo access</p>
+                    <p className="text-[11px] font-medium text-[#66756E]">Instant demo accounts (password: zariya123)</p>
                     <div className="grid grid-cols-3 gap-2">
                       {users.slice(0, 3).map((u) => (
                         <button
@@ -872,83 +925,184 @@ export function AuthScreen({
                           }}
                           className="rounded-lg border border-[#E2E6E3] bg-[#F6F7F5] px-2.5 py-2 text-left text-[11px] hover:border-[#0D3B2B] transition-colors"
                         >
-                          <p className="font-semibold text-[#0B1F18] capitalize">{u.role}</p>
-                          <p className="text-[#66756E] truncate">{u.fullName.split(' ')[0]}</p>
+                          <p className="font-semibold text-[#0B1F18] truncate">{u.fullName.split(' ')[0]}</p>
+                          <p className="font-mono text-[10px] text-[#0D3B2B] truncate">{u.email}</p>
                         </button>
                       ))}
                     </div>
                   </div>
                 </form>
               ) : (
-                <form onSubmit={handleSignupSubmit} className="space-y-3.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['borrower', 'lender'] as const).map((r) => (
+                <form onSubmit={handleSignupSubmit} className="space-y-4">
+                  {/* Category Selector — All 5 Zariya Categories */}
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-[#0B1F18]">
+                      Select Your Category
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Select account category">
+                      {(['salaried', 'student', 'sme', 'startup'] as BorrowerTrack[]).map((t) => {
+                        const Icon = TRACK_ICONS[t];
+                        const active = selectedCategory === t;
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => setSelectedCategory(t)}
+                            className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                              active
+                                ? 'border-[#0D3B2B] bg-[#0D3B2B]/[0.05] text-[#0D3B2B]'
+                                : 'border-[#E2E6E3] bg-[#F6F7F5]/60 text-[#3F4D47] hover:border-[#B08D45]'
+                            }`}
+                          >
+                            <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${active ? 'text-[#B08D45]' : 'text-[#66756E]'}`} />
+                            <span className="min-w-0">
+                              <span className="block text-xs font-semibold leading-tight text-[#0B1F18]">
+                                {TRACK_SPECS[t].shortLabel}
+                              </span>
+                              <span className="block text-[10.5px] font-mono text-[#66756E] mt-0.5">
+                                {formatPKR(TRACK_SPECS[t].minAmountPKR)}–{formatPKR(TRACK_SPECS[t].maxAmountPKR)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
                       <button
-                        key={r}
                         type="button"
-                        onClick={() => setRole(r)}
-                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${
-                          role === r
-                            ? 'border-[#0D3B2B] bg-[#0D3B2B]/[0.05] text-[#0D3B2B]'
-                            : 'border-[#E2E6E3] text-[#66756E]'
+                        role="radio"
+                        aria-checked={selectedCategory === 'investor'}
+                        onClick={() => setSelectedCategory('investor')}
+                        className={`sm:col-span-2 flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                          selectedCategory === 'investor'
+                            ? 'border-[#0D3B2B] bg-[#09261C] text-white'
+                            : 'border-[#E2E6E3] bg-[#F6F7F5]/60 text-[#3F4D47] hover:border-[#B08D45]'
                         }`}
                       >
-                        <ShieldCheck className="h-3.5 w-3.5 text-[#B08D45]" />
-                        {r === 'borrower' ? 'Borrower' : 'Lender'}
+                        <span className="flex items-center gap-2.5">
+                          <Coins className={`h-4 w-4 shrink-0 ${selectedCategory === 'investor' ? 'text-[#D2B470]' : 'text-[#0D3B2B]'}`} />
+                          <span>
+                            <span className={`block text-xs font-semibold ${selectedCategory === 'investor' ? 'text-white' : 'text-[#0B1F18]'}`}>
+                              Individual Peer Lender (Investor)
+                            </span>
+                            <span className={`block text-[10.5px] font-mono ${selectedCategory === 'investor' ? 'text-[#D2B470]' : 'text-[#66756E]'}`}>
+                              Invest from Rs5,000 · Demo wallet Rs350,000
+                            </span>
+                          </span>
+                        </span>
+                        <ShieldCheck className={`h-4 w-4 shrink-0 ${selectedCategory === 'investor' ? 'text-[#D2B470]' : 'text-[#B08D45]'}`} />
                       </button>
-                    ))}
+                    </div>
                   </div>
+
+                  {/* Name & City */}
                   <div className="grid grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      placeholder="Full Name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
-                    />
-                    <select
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
-                    >
-                      {PAKISTAN_CITIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                    <div>
+                      <label htmlFor="signup-name" className="block text-[11px] font-semibold text-[#3F4D47]">
+                        Full Name
+                      </label>
+                      <input
+                        id="signup-name"
+                        type="text"
+                        placeholder="Hafeez Ul Rehman"
+                        value={fullName}
+                        onChange={(e) => handleFullNameChange(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm focus:border-[#0D3B2B] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="signup-city" className="block text-[11px] font-semibold text-[#3F4D47]">
+                        City
+                      </label>
+                      <select
+                        id="signup-city"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm focus:border-[#0D3B2B] focus:outline-none"
+                      >
+                        {PAKISTAN_CITIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <input
-                    type="email"
-                    placeholder="Email address"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="CNIC (XXXXX-XXXXXXX-X)"
-                    value={cnic}
-                    onChange={(e) => setCnic(formatCNICInput(e.target.value))}
-                    className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 font-mono text-sm"
-                  />
-                  <input
-                    type="password"
-                    placeholder="Password (min 6 chars)"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm"
-                  />
+
+                  {/* Auto-Generated @zariya.pk Username */}
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="signup-username" className="block text-[11px] font-semibold text-[#3F4D47]">
+                        Your Zariya Username
+                      </label>
+                      {resolvedZariyaEmail && (
+                        <span className="font-mono text-[10.5px] font-semibold text-[#0D3B2B]">
+                          ID: {resolvedZariyaEmail}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex rounded-lg border border-[#D4DCD7] overflow-hidden focus-within:border-[#0D3B2B]">
+                      <input
+                        id="signup-username"
+                        type="text"
+                        placeholder="Hafeez"
+                        value={usernameHandle}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/@.*/, '');
+                          setHandleEditedManually(v.length > 0);
+                          setUsernameHandle(v);
+                        }}
+                        className="flex-1 min-w-0 px-3 py-2 font-mono text-sm text-[#0B1F18] focus:outline-none"
+                      />
+                      <span className="inline-flex items-center bg-[#F6F7F5] border-l border-[#D4DCD7] px-3 font-mono text-xs font-semibold text-[#0D3B2B] select-none">
+                        @zariya.pk
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[10.5px] text-[#66756E]">
+                      Auto-suggested from your name (e.g., <span className="font-mono text-[#0B1F18]">Hafeez@zariya.pk</span>). You can edit it anytime before creating your account.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="signup-cnic" className="block text-[11px] font-semibold text-[#3F4D47]">
+                        CNIC Number
+                      </label>
+                      <input
+                        id="signup-cnic"
+                        type="text"
+                        placeholder="35202-4819203-1"
+                        value={cnic}
+                        onChange={(e) => setCnic(formatCNICInput(e.target.value))}
+                        className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3 py-2 font-mono text-sm focus:border-[#0D3B2B] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="signup-password" className="block text-[11px] font-semibold text-[#3F4D47]">
+                        Password
+                      </label>
+                      <input
+                        id="signup-password"
+                        type="password"
+                        placeholder="Min 6 characters"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#D4DCD7] px-3 py-2 text-sm focus:border-[#0D3B2B] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
                   {signupError && (
                     <p role="alert" className="text-xs font-medium text-[#9E2A2B]">
                       {signupError}
                     </p>
                   )}
+
                   <button
                     type="submit"
-                    className="w-full rounded-lg bg-[#0D3B2B] py-2.5 text-sm font-semibold text-white hover:bg-[#09261C]"
+                    className="w-full rounded-lg bg-[#0D3B2B] py-2.5 text-sm font-semibold text-white hover:bg-[#09261C] transition-colors"
                   >
-                    Create Account
+                    Create Account{resolvedZariyaEmail ? ` (${resolvedZariyaEmail})` : ''}
                   </button>
                 </form>
               )}
